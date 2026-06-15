@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block title %}订单详情{% endblock %}
+
+{% block body %}
+
+<style>
+body {
+    background-color: #f8f9fa;
+}
+.btn-light-yellow {
+    background-color: #fff9e6;
+    color: #e67700;
+    border: 1px solid #ffeaae;
+}
+.btn-light-yellow:hover {
+    background-color: #fff4e0;
+    color: #cc6600;
+}
+.card-box {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    background: #fff;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.goods-img {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.price {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.status-badge {
+    font-size: 14px;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+.status-wait { background: #fff3cd; color: #856404; }
+.status-pay { background: #d1ecf1; color: #0c5460; }
+.status-done { background: #d4edda; color: #155724; }
+
+.bottom-bar {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+    border-radius: 16px;
+}
+</style>
+
+<div class="container py-5">
+
+    <h3 class="mb-4">订单详情</h3>
+
+    <!-- 订单状态 -->
+    <div class="card card-box mb-4">
+        <div class="card-body p-4 d-flex justify-content-between align-items-center">
+
+            <div>
+                <div class="section-title">订单状态</div>
+
+                {% if order.status == 1 %}
+                    <span class="status-badge status-wait">待付款</span>
+                {% elif order.status == 2 %}
+                    <span class="status-badge status-pay">待发货</span>
+                {% elif order.status == 3 %}
+                    <span class="status-badge status-pay">待收货</span>
+                {% elif order.status == 4 %}
+                    <span class="status-badge status-done">已完成</span>
+                {% endif %}
+            </div>
+
+            <div class="text-muted small">
+                下单时间：{{ order.create_time|date:"Y-m-d H:i" }}
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 收货地址 -->
+    <div class="card card-box mb-4">
+        <div class="card-body p-4">
+            <div class="section-title">收货地址</div>
+
+            <div>
+                <strong>{{ order.receiver }}</strong>
+                <span class="ml-3">{{ order.phone }}</span>
+            </div>
+
+            <div class="text-muted mt-2">
+                {{ order.province }} {{ order.city }} {{ order.district }} {{ order.detail }}
+            </div>
+        </div>
+    </div>
+
+<div class="card card-box mb-4">
+    <div class="card-body p-4">
+        <div class="section-title">商品信息</div>
+
+        {% for item in order_items %}
+        <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+
+            <!-- 商品图片加链接 -->
+            <a href="/goods/detail/{{ item.goods.id }}" target="_blank">
+                <img src="{% if item.sku.image %}/media/{{ item.sku.image }}{% else %}/media/{{ item.goods.cover }}{% endif %}"
+                     class="goods-img mr-3">
+            </a>
+
+            <div class="flex-grow-1">
+                <!-- 商品名称加链接 -->
+                <a href="/goods/detail/{{ item.goods.id }}" target="_blank" class="font-weight-bold text-dark" style="text-decoration:none;">
+                    {{ item.goods_name }}
+                </a>
+                
+                <!-- ✅ 修复规格显示（100%匹配你的模型） -->
+                <div class="text-muted small mt-1">
+                    规格：{{ item.sku_spec }}
+                </div>
+
+                <!-- ✅ 修复评价按钮（完全使用你后端的方法，最准确） -->
+                {% if order.status == 4 %}
+                    {% if item.can_first_comment %}
+                        <a href="/orders/comment/item/{{ item.id }}/" class="btn btn-warning btn-sm mt-2">
+                            去评价
+                        </a>
+                    {% elif item.can_append_comment %}
+                        <a href="/orders/append/comment/{{ item.id }}/" class="btn btn-info btn-sm mt-2">
+                            追评
+                        </a>
+                    {% else %}
+                        <span class="badge badge-success mt-2">已评价</span>
+                    {% endif %}
+                {% endif %}
+
+            </div>
+
+            <div class="text-right">
+                <div class="price">¥ {{ item.price }}</div>
+                <div class="text-muted small">x {{ item.count }}</div>
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+    <!-- 订单信息 -->
+    <div class="card card-box mb-4">
+        <div class="card-body p-4">
+            <div class="section-title">订单信息</div>
+
+            <div class="d-flex justify-content-between mb-2">
+                <span>订单编号</span>
+                <span>{{ order.order_sn }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between mb-2">
+                <span>商品总额</span>
+                <span>¥ {{ order.total_amount }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between mb-2">
+                <span>运费</span>
+                <span>¥ 0.00</span>
+            </div>
+
+            <hr>
+
+            <div class="d-flex justify-content-between">
+                <strong>实付款</strong>
+                <span class="price">¥ {{ order.total_amount }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="bottom-bar p-4 d-flex justify-content-end align-items-center">
+
+        {% if order.status == 0 %}
+        <a href="/orders/pay/{{ order.id }}/" class="btn btn-danger btn-lg px-4">
+            去支付
+        </a>
+        {% elif order.status == 3 %}
+        <button class="btn btn-success btn-lg px-4" id="confirmBtn">
+            确认收货
+        </button>
+        {% endif %}
+
+    </div>
+
+</div>
+
+<script>
+$('#confirmBtn').click(function(){
+    if(!confirm('确认收到商品？')) return;
+
+    $.ajax({
+        url: '/orders/receive',
+        type: 'POST',
+        contentType: 'application/json',  // 关键：告诉后端发的是 JSON
+        headers: {
+            "X-CSRFToken": '{{ csrf_token }}'
+        },
+        data: JSON.stringify({
+            order_id: '{{ order.id }}'
+        }),
+        success: function(res){
+            if(res.code === 0){
+                alert('收货成功');
+                location.reload();
+            }else{
+                alert(res.msg);
+            }
+        },
+        error: function(){
+            alert('网络异常，请重试');
+        }
+    });
+});
+</script>
+
+{% endblock %}

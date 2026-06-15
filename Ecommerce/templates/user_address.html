@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}收货地址{% endblock %}
+
+{% block body %}
+<style>
+    .address-card {
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        border: none;
+        margin-bottom: 20px;
+    }
+    .addr-item {
+        border: 1px solid #eee;
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 12px;
+        position: relative;
+    }
+    .addr-item.default {
+        border-color: #e53935;
+        background: #fffbfb;
+    }
+    .default-tag {
+        position: absolute;
+        top: 12px;
+        right: 14px;
+        background: #e53935;
+        color: #fff;
+        font-size: 12px;
+        padding: 2px 8px;
+        border-radius: 10px;
+    }
+    .addr-name {
+        font-weight: 600;
+        font-size: 15px;
+    }
+    .addr-phone {
+        color: #666;
+        margin-left: 10px;
+    }
+    .addr-detail {
+        color: #666;
+        margin-top: 6px;
+        line-height: 1.5;
+    }
+    .addr-oper a {
+        font-size: 12px;
+        margin-right: 10px;
+        cursor: pointer;
+    }
+    .addr-oper .edit {
+        color: #666;
+    }
+    .addr-oper .del {
+        color: #999;
+    }
+    .addr-oper .default-btn {
+        color: #e53935;
+    }
+</style>
+
+<div class="container py-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="font-weight-bold">收货地址管理</h5>
+        <button class="btn btn-danger btn-sm" data-toggle="modal" data-target="#addModal">+ 新增地址</button>
+    </div>
+
+    <div class="card address-card">
+        <div class="card-body p-4">
+            {% for addr in addr_list %}
+            <div class="addr-item {% if addr.is_default %}default{% endif %}">
+                {% if addr.is_default %}
+                <span class="default-tag">默认</span>
+                {% endif %}
+
+                <div class="addr-name">{{ addr.receiver }}
+                    <span class="addr-phone">{{ addr.phone }}</span>
+                </div>
+
+                <div class="addr-detail">
+                    {{ addr.province }} {{ addr.city }} {{ addr.district }}<br>
+                    {{ addr.detail }}
+                </div>
+
+                <div class="addr-oper mt-2">
+                    <a class="edit" onclick="editAddr({{ addr.id }}, '{{ addr.receiver }}', '{{ addr.phone }}', '{{ addr.province }}', '{{ addr.city }}', '{{ addr.district }}', '{{ addr.detail }}', {{ addr.is_default|yesno:'true,false' }})">编辑</a>
+                    {% if not addr.is_default %}
+                    <a class="default-btn" onclick="setDefault({{ addr.id }})">设为默认</a>
+                    {% endif %}
+                    <a class="del" onclick="delAddr({{ addr.id }})">删除</a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center py-5 text-muted">
+                暂无收货地址
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 新增/编辑 弹窗 -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">新增收货地址</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="addrForm">
+                    <input type="hidden" id="addr_id" name="addr_id">
+
+                    <div class="form-group">
+                        <label>收货人</label>
+                        <input type="text" id="receiver" class="form-control" placeholder="请输入收货人姓名">
+                    </div>
+
+                    <div class="form-group">
+                        <label>手机号码</label>
+                        <input type="text" id="phone" class="form-control" placeholder="请输入11位手机号">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label>省</label>
+                            <input type="text" id="province" class="form-control" placeholder="如：广东省">
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label>市</label>
+                            <input type="text" id="city" class="form-control" placeholder="如：深圳市">
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label>区</label>
+                            <input type="text" id="district" class="form-control" placeholder="如：南山区">
+                        </div>
+                    </div>
+                    
+
+                    <div class="form-group">
+                        <label>详细地址</label>
+                        <textarea id="detail" class="form-control" rows="3" placeholder="街道、门牌号等"></textarea>
+                    </div>
+
+                    <div class="form-group form-check">
+                        <input type="checkbox" class="form-check-input" id="is_default">
+                        <label class="form-check-label">设为默认地址</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" onclick="saveAddr()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+        // 获取CSRF
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+    
+    // 清空地址表单
+    function resetAddrForm(){
+        $("#addr_id").val("");
+        $("#receiver").val("");
+        $("#phone").val("");
+        $("#province").val("");
+        $("#city").val("");
+        $("#district").val("");
+        $("#detail").val("");
+        $("#is_default").prop("checked", false);
+        $("#modalTitle").text("新增收货地址");
+    }
+    
+    // 保存地址
+    function saveAddr(){
+        let addr_id = $("#addr_id").val();
+        let receiver = $("#receiver").val();
+        let phone = $("#phone").val();
+        let province = $("#province").val();
+        let city = $("#city").val();
+        let district = $("#district").val();
+        let detail = $("#detail").val();
+        let is_default = $("#is_default").is(':checked');
+    
+        if(!receiver || !phone || !province || !city || !district || !detail){
+            alert('请填写完整信息');
+            return;
+        }
+    
+        let url = addr_id ? '/user/address/edit' : '/user/address/add';
+        let data = {
+            addr_id: addr_id,
+            receiver: receiver,
+            phone: phone,
+            province: province,
+            city: city,
+            district: district,
+            detail: detail,
+            is_default: is_default ? 1 : 0
+        };
+    
+        $.ajax({
+            url: url,
+            type: "POST",
+            headers: {"X-CSRFToken": csrftoken},
+            data: data,
+            success: function(res){
+                if(res.code === 0){
+                    alert(res.msg);
+                    location.reload();
+                }else{
+                    alert(res.msg);
+                }
+            }
+        })
+    }
+    
+    // 编辑地址
+    function editAddr(id, receiver, phone, province, city, district, detail, isDefault){
+        $("#modalTitle").text('编辑收货地址');
+        $("#addr_id").val(id);
+        $("#receiver").val(receiver);
+        $("#phone").val(phone);
+        $("#province").val(province);
+        $("#city").val(city);
+        $("#district").val(district);
+        $("#detail").val(detail);
+        $("#is_default").prop('checked', isDefault);
+        $("#addModal").modal('show');
+    }
+    
+    // 设置默认
+    function setDefault(id){
+        $.ajax({
+            url: '/user/address/default',
+            type: "POST",
+            headers: {"X-CSRFToken": csrftoken},
+            data: {addr_id:id},
+            success: function(res){
+                alert(res.msg);
+                location.reload();
+            }
+        })
+    }
+    
+    // 删除
+    function delAddr(id){
+        if(!confirm('确定删除该地址吗？')) return;
+        $.ajax({
+            url: '/user/address/delete',
+            type: "POST",
+            headers: {"X-CSRFToken": csrftoken},
+            data: {addr_id:id},
+            success: function(res){
+                alert(res.msg);
+                location.reload();
+            }
+        })
+    }
+    
+    // 详情地址智能填充（不覆盖原有内容）
+    document.getElementById('detail').addEventListener('focus', function () {
+        let currentVal = this.value.trim();
+        if (currentVal !== '') return;
+    
+        let p = $("#province").val().trim();
+        let c = $("#city").val().trim();
+        let d = $("#district").val().trim();
+        
+        if (p || c || d) {
+            this.value = (p + ' ' + c + ' ' + d).trim() + ' ';
+        }
+    });
+    
+    // 关键：1.点击新增按钮 清空表单
+    $("[data-target='#addModal']").click(function(){
+        resetAddrForm();
+    });
+    
+    // 关键：2.弹窗关闭时 清空表单（点击关闭/遮罩层都生效）
+    $('#addModal').on('hidden.bs.modal', function () {
+        resetAddrForm();
+    });
+</script>
+{% endblock %}

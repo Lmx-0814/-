@@ -1,0 +1,323 @@
+{% extends 'base.html' %}
+{% block title %}发表评价{% endblock %}
+
+{% block body %}
+
+<style>
+    body {
+        background-color: #f7f8fa;
+        font-family: "Microsoft YaHei", sans-serif;
+    }
+
+    .comment-card {
+        max-width: 920px;
+        margin: 60px auto;
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+        overflow: hidden;
+    }
+
+    .comment-header {
+        padding: 30px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .goods-box {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .goods-img {
+        width: 110px;
+        height: 110px;
+        object-fit: cover;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .goods-name {
+        margin-top: 12px;
+        font-size: 15px;
+        color: #333;
+        line-height: 1.4;
+        max-width: 180px;
+    }
+
+    .goods-spec {
+        font-size: 12px;
+        color: #999;
+        margin-top: 4px;
+    }
+
+    .star-group {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+    }
+
+    .star {
+        font-size: 24px;
+        color: #e5e5e5;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-radius: 50%;
+    }
+
+    .star.active {
+        color: #ff4d4f !important;
+        transform: scale(1.08);
+    }
+
+    .star-text {
+        font-size: 13px;
+        color: #ff4d4f;
+        margin-top: 8px;
+        text-align: center;
+    }
+
+    .comment-body {
+        padding: 30px;
+    }
+
+    .form-control {
+        border-radius: 10px;
+        border: 1px solid #e8e8e8;
+        resize: none;
+        font-size: 15px;
+    }
+
+    .form-control:focus {
+        border-color: #e8e8e8;
+        box-shadow: none;
+    }
+
+    .word-count {
+        text-align: right;
+        font-size: 13px;
+        color: #999;
+        margin-top: 8px;
+    }
+
+    .img-preview {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 15px;
+    }
+
+    .img-item {
+        width: 85px;
+        height: 85px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid #eee;
+    }
+
+    /* ✅ 图片删除按钮样式 */
+    .img-wrapper {
+        position: relative;
+        display: inline-block;
+    }
+    .img-delete {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        width: 20px;
+        height: 20px;
+        background: rgba(0,0,0,0.6);
+        color: #fff;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        cursor: pointer;
+        z-index: 9;
+    }
+
+    .comment-footer {
+        padding: 20px 30px 35px;
+        text-align: center;
+        border-top: 1px solid #f0f0f0;
+    }
+
+    .btn-submit {
+        background-color: #ff4d4f;
+        color: #fff;
+        width: 240px;
+        height: 50px;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 500;
+        border: none;
+        transition: background 0.3s;
+    }
+
+    .btn-submit:hover {
+        background-color: #f43f42;
+        color: #fff;
+    }
+</style>
+
+<div class="container">
+    <div class="comment-card">
+
+        <!-- 顶部：商品 + 评分 -->
+        <div class="comment-header">
+            <div class="row align-items-center gx-0">
+
+                <!-- 左侧：图片 + 名称 + 规格 -->
+                <div class="col-md-6">
+                    <div class="goods-box">
+                        <img src="/media/{{ item.goods.cover }}" class="goods-img">
+                        <div class="goods-name">{{ item.goods.name }}</div>
+                        <!-- ✅ 这里我帮你加上了规格！ -->
+                        <div class="goods-spec">
+                            {{ item.sku.color.name }} / {{ item.sku.size.name }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：五星评分 -->
+                <div class="col-md-6 d-flex flex-column align-items-center justify-content-center">
+                    <div class="star-group">
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                    </div>
+                    <div class="star-text" id="starTip">5 分</div>
+                    <input type="hidden" id="score" name="score" value="5">
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 中间：评价内容 -->
+        <div class="comment-body">
+            <textarea id="content" name="content" class="form-control" rows="5"
+                      maxlength="500" placeholder="请写下您对商品的评价"></textarea>
+            <div class="word-count">还可输入 <span id="leftNum">500</span> 字</div>
+
+            <!-- 上传图片 -->
+            <div class="mt-3">
+                <button class="btn btn-outline-secondary btn-sm"
+                        onclick="document.getElementById('imgInput').click()">
+                    添加图片
+                </button>
+                <input type="file" id="imgInput" multiple accept="image/*" class="d-none">
+                <div class="img-preview" id="previewBox"></div>
+            </div>
+        </div>
+
+        <!-- 底部：发表按钮 -->
+        <div class="comment-footer">
+            <button class="btn-submit" id="submitBtn">提 交 追 评</button>
+        </div>
+
+    </div>
+</div>
+
+<form id="commentForm" class="d-none" enctype="multipart/form-data">
+    {% csrf_token %}
+</form>
+
+<script>
+    const stars = document.querySelectorAll('.star');
+    const scoreInput = document.getElementById('score');
+    const starTip = document.getElementById('starTip');
+    const content = document.getElementById('content');
+    const leftNum = document.getElementById('leftNum');
+    const imgInput = document.getElementById('imgInput');
+    const previewBox = document.getElementById('previewBox');
+
+    let selectedFiles = [];
+
+    // 初始化 5 星
+    updateStar(5);
+
+    stars.forEach((star, idx) => {
+        star.addEventListener('click', () => {
+            updateStar(idx + 1);
+        });
+    });
+
+    function updateStar(num) {
+        scoreInput.value = num;
+        starTip.innerText = `${num} 分`;
+        stars.forEach((s, i) => {
+            s.classList.toggle('active', i < num);
+        });
+    }
+
+    // 字数统计
+    content.addEventListener('input', () => {
+        leftNum.innerText = 500 - content.value.length;
+    });
+
+    // ✅ 图片预览 + 删除按钮
+    imgInput.addEventListener('change', function (e) {
+        const files = Array.from(e.target.files);
+
+        files.forEach(file => {
+            const index = selectedFiles.length;
+            selectedFiles.push(file);
+
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'img-wrapper';
+
+                const img = document.createElement('img');
+                img.src = ev.target.result;
+                img.className = 'img-item';
+
+                // ✅ 删除按钮
+                const del = document.createElement('div');
+                del.className = 'img-delete';
+                del.innerText = '×';
+                del.onclick = () => {
+                    selectedFiles.splice(index, 1);
+                    wrapper.remove();
+                };
+
+                wrapper.appendChild(img);
+                wrapper.appendChild(del);
+                previewBox.appendChild(wrapper);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        imgInput.value = '';
+    });
+
+    // 提交评价
+    document.getElementById('submitBtn').addEventListener('click', () => {
+        const form = new FormData(document.getElementById('commentForm'));
+        form.append('score', scoreInput.value);
+        form.append('content', content.value);
+
+        selectedFiles.forEach(file => {
+            form.append('images', file);
+        });
+
+        fetch('/orders/append/comment/{{ item.id }}/', {
+            method: 'POST',
+            body: form
+        }).then(res => res.json()).then(data => {
+            if (data.code === 0) {
+                alert('发表成功！');
+                location.href = '/orders/list';
+            } else {
+                alert(data.msg);
+            }
+        });
+    });
+</script>
+
+{% endblock %}

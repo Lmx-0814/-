@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+
+
+{% block title %}用户注册{% endblock %}
+
+{% block body %}
+	<!-- 注册表单区域 -->
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h3 class="text-center mb-4">用户注册</h3>
+
+                    <form  id="registerForm" action="/user/api/register" method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <!-- 昵称 -->
+                        <div class="form-group">
+                            <label>昵称</label>
+                            <input type="text" name="nickname" class="form-control" required placeholder="请输入昵称">
+                        </div>
+
+                        <!-- 密码 -->
+                        <div class="form-group">
+                            <label>密码</label>
+                            <input type="password" name="password" id="password" class="form-control" required placeholder="请输入密码（6-16位，无空格）">
+                            <small id="passwordError" style="color:red; display:none; margin-top:5px;">密码长度需要6-16位</small>
+                        </div>
+
+                        <!-- 手机号 -->
+                        <div class="form-group">
+                            <label>手机号</label>
+                            <input type="text" id="phone" name="phone" class="form-control" placeholder="请输入手机号">
+                             <small id="phoneError" style="color:red; display:none; margin-top:5px;">手机号格式错误</small>
+                        </div>
+                         <div class="form-group">
+                                <label>短信验证码</label>
+                                <div class="d-flex">
+                                    <input type="text" id="sms_code" name="sms_code" class="form-control mr-2" required placeholder="6位验证码">
+                                    <button type="button" id="sendBtn" style="width:200px" class="btn btn-outline-primary">发送验证码</button>
+                                </div>
+                                <small id="smsError" style="color:red; display:none; margin-top:5px;">验证码输入错误</small>
+                            </div>
+
+                        <!-- 头像（默认不选则使用 default.png） -->
+                              <div class="form-group">
+                            <label for="myfile">头像
+                                <img src="/media/default.png" id="myimg" style="width: 120px;height: 120px">
+                            </label>
+                                <input type="file" id="myfile" style="display:none;" name="avatar">     
+                              </div>
+
+                        <!-- 角色：买家 / 卖家（一旦选择不能更改） -->
+                        <div class="form-group">
+                            <label>账号类型（注册后不可修改）</label>
+                            <div class="custom-control custom-radio">
+                                <input type="radio" id="buyer" name="role" value="1" class="custom-control-input" checked required>
+                                <label class="custom-control-label" for="buyer">买家（只能购物）</label>
+                            </div>
+                            <div class="custom-control custom-radio mt-2">
+                                <input type="radio" id="seller" name="role" value="2" class="custom-control-input" required>
+                                <label class="custom-control-label" for="seller">卖家（可开店卖货）</label>
+                            </div>
+                        </div>
+
+                        <!-- 卖家店铺名称（只有选卖家才显示） -->
+                        <div class="form-group d-none" id="shopNameGroup">
+                            <label>店铺名称</label>
+                            <input type="text" name="shop_name" class="form-control" placeholder="请输入店铺名称">
+                        </div>
+
+                        <!-- 提交 -->
+                        <button type="submit" class="btn btn-danger btn-block mt-4">注册</button>
+                        <div class="text-center mt-3">
+                            已有账号？<a href="/user/login">立即登录</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 简单JS：选择卖家时显示店铺名称 -->
+<script>
+$(function () {
+    // ---------------- 1. 头像预览 ----------------
+    $('#myfile').on('change', function () {
+        let file = this.files[0];
+        if (!file) return;
+        let reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = function (e) {
+            $('#myimg').attr('src', e.target.result);
+        };
+    });
+
+    // ---------------- 2. 角色切换：买家/卖家显示店铺 ----------------
+    $('input[name="role"]').on('change', function () {
+        if ($(this).val() === '2') {
+            $('#shopNameGroup').removeClass('d-none');
+            $('#shopNameGroup input').attr('required', true);
+        } else {
+            $('#shopNameGroup').addClass('d-none');
+            $('#shopNameGroup input').removeAttr('required');
+        }
+    });
+
+    // ---------------- 3. 发送验证码 + 倒计时 ----------------
+    // ---------------- 3. 发送验证码 + 倒计时 ----------------
+$('#sendBtn').on('click', function () {
+    let phone = $('#phone').val().trim();
+    $('#phoneError').hide();
+
+    // 1. 验证手机号格式
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+        $('#phoneError').text('手机号格式不正确').show();
+        return false;
+    }
+
+    let $btn = $(this);
+    if ($btn.prop('disabled')) return false;
+
+    // ==============================================
+    // ✅ 在这里先检查手机号是否已被注册
+    // ==============================================
+    $.ajax({
+        url: "/user/check_phone/",
+        type: "GET",
+        data: { phone: phone },
+        success: function (res) {
+            if (res.exists) {
+                // ❌ 已注册，不让发送
+                $('#phoneError').text('该手机号已被注册').show();
+                return;
+            }
+
+            // ==============================================
+            // ✅ 未注册 → 继续发送验证码
+            // ==============================================
+            $btn.prop('disabled', true);
+            let count = 60;
+            $btn.text(count + ' 秒后重发');
+
+            let timer = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    $btn.text(count + ' 秒后重发');
+                } else {
+                    clearInterval(timer);
+                    $btn.prop('disabled', false).text('发送验证码');
+                }
+            }, 1000);
+
+            // 发送短信
+            $.get('/send/sms/', { phone: phone }, function (res) {
+                if (res.code === 0) {
+                    $('#sendBtn').after('<small class="text-success" id="sendSuccess" style="margin-left:8px;">验证码已发送</small>');
+                    setTimeout(function(){ $('#sendSuccess').remove(); }, 3000);
+                } else {
+                    $("#smsError").text('发送失败：' + res.msg).show();
+                    clearInterval(timer);
+                    $btn.prop('disabled', false).text('发送验证码');
+                }
+            }).fail(function () {
+                $("#smsError").text('网络异常，发送失败').show();
+                clearInterval(timer);
+                $btn.prop('disabled', false).text('发送验证码');
+            });
+        }
+    });
+    return false;
+});
+
+    // ---------------- 4. 输入手机号时隐藏错误 ----------------
+    $('#phone').on('input', function () {
+        $('#phoneError').hide();
+    });
+
+    // ---------------- 5. 注册提交（带CSRF） ----------------
+    $("#registerForm").on("submit", function (e) {
+        e.preventDefault();
+        $("#smsError").hide();
+        $("#phoneError").hide();
+        $("#passwordError").hide();
+
+        let formData = new FormData(this);
+
+        $.ajax({
+            url: $(this).attr("action"),
+            type: "POST",
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            success: function (res) {
+                if (res.code !== 0) {
+                    if (typeof res.msg === 'object') {
+                        for (var field in res.msg) {
+                            var errText = res.msg[field];
+                            if (field === 'password') {
+                                $("#passwordError").text(errText).show();
+                            } else if (field === 'phone') {
+                                $("#phoneError").text(errText).show();
+                            } else if (field === 'sms_code') {
+                                $("#smsError").text(errText).show();
+                            } else {
+                                $("#smsError").text(errText).show();
+                            }
+                        }
+                    } else {
+                        $("#smsError").text(res.msg).show();
+                    }
+                    return;
+                }
+                $('#registerForm').replaceWith('<div class="alert alert-success text-center">注册成功！<a href="/user/login">点击登录</a></div>');
+            },
+            error: function () {
+                $("#smsError").text('网络异常，请重试').show();
+            }
+        });
+    });
+
+    // ---------------- 6. 验证码输入时隐藏错误 ----------------
+    $("#sms_code").on("input", function () {
+        $("#smsError").hide();
+    });
+    $("#password").on("input", function () {
+        $("#passwordError").hide();
+    });
+    $("#password").on("blur", function () {
+        var val = $(this).val();
+        $("#passwordError").hide();
+        if (val.length < 6 || val.length > 16) {
+            $("#passwordError").text('密码长度需要6-16位').show();
+        } else if (val.includes(' ')) {
+            $("#passwordError").text('密码不能包含空格').show();
+        }
+    });
+});
+
+// 获取 CSRF
+function getCookie(name) {
+    let value = "; " + document.cookie;
+    let parts = value.split("; " + name + "=");
+    if (parts.length === 2) return parts.pop().split(";").shift();
+}
+</script>
+
+{% endblock %}

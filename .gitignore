@@ -1,0 +1,26 @@
+# Python 缓存
+__pycache__/
+*.pyc
+*.py[cod]
+
+# IDE 配置
+.idea/
+
+# 日志、数据库
+*.log
+db.sqlite3
+
+# 上传图片/媒体
+media/
+
+# 第三方 Bootstrap 完整源码包
+Ecommerce/static/bootstrap-3.4.1-dist/
+Ecommerce/static/bootstrap-4.6.2/
+
+# 密钥文件（禁止提交，安全必备）
+*.pem
+*.key
+
+# 系统垃圾文件
+Thumbs.db
+.DS_Store

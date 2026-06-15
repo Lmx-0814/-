@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}购物车{% endblock %}
+
+{% block body %}
+<style>
+    .cart-page { padding-bottom: 80px; }
+    .cart-card { border-radius: 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); border: none; }
+    .cart-img { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; transition: transform 0.2s; }
+    .cart-img:hover { transform: scale(1.05); }
+    .item-title { font-weight: 600; font-size: 14px; line-height: 1.4; max-height: 40px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .item-sku { color: #999; font-size: 12px; margin-top: 4px; }
+    .num-box { width: 110px; display: flex; align-items: center; }
+    .num-btn { width: 32px; height: 32px; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #f8f9fa; transition: all 0.2s; border-radius: 4px; user-select: none; }
+    .num-btn:hover { background: #e53935; color: #fff; border-color: #e53935; }
+    .num-input { width: 46px; height: 32px; text-align: center; border: 1px solid #ddd; margin: 0 3px; font-size: 14px; border-radius: 4px; outline: none; }
+    .price { font-weight: bold; color: #e53935; font-size: 18px; }
+    .subtotal { font-weight: bold; color: #e53935; font-size: 16px; }
+    .cart-footer { border-radius: 12px; background: #fff; padding: 15px 20px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); position: sticky; bottom: 0; z-index: 10; margin-top: 20px; }
+    .check-all { cursor: pointer; user-select: none; display: flex; align-items: center; margin-bottom: 0; }
+    .check-all input { margin-right: 6px; width: 16px; height: 16px; }
+    .toolbar { background: #f8f9fa; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .batch-actions { display: flex; gap: 10px; align-items: center; }
+    .btn-delete-all { background: #fff; border: 1px solid #dc3545; color: #dc3545; padding: 6px 16px; border-radius: 6px; font-size: 13px; transition: all 0.2s; cursor: pointer; }
+    .btn-delete-all:hover { background: #dc3545; color: #fff; }
+    .selected-info { color: #666; font-size: 13px; }
+    .selected-info strong { color: #e53935; font-size: 16px; }
+    .delete-btn { color: #dc3545; cursor: pointer; font-size: 14px; }
+    .delete-btn:hover { text-decoration: underline; }
+    tbody tr { cursor: pointer; }
+    .empty-cart { text-align: center; padding: 60px 0; color: #999; }
+    .empty-cart i { font-size: 60px; color: #ddd; margin-bottom: 20px; }
+    .total-price { color: #e53935; font-size: 24px; font-weight: bold; }
+    .btn-submit-cart { background: #e53935; color: #fff; border: none; padding: 10px 35px; border-radius: 24px; font-size: 16px; margin-left: 20px; cursor: pointer; transition: all 0.2s; }
+    .btn-submit-cart:hover { background: #c62828; color: #fff; }
+</style>
+
+<div class="container cart-page mt-4">
+    <h4 class="font-weight-bold mb-3">我的购物车</h4>
+    <div class="card cart-card">
+        <div class="card-body p-3">
+            {% if cart_items %}
+            <div class="toolbar">
+                <label class="check-all">
+                    <input type="checkbox" id="checkAll">
+                    <span>全选</span>
+                </label>
+                <div class="batch-actions">
+                    <span class="selected-info">已选 <strong id="selectedCount">0</strong> 件商品</span>
+                    <button type="button" class="btn-delete-all" id="deleteAllBtn"><i class="fa fa-trash mr-1"></i>删除选中</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="bg-light">
+                        <tr>
+                            <th style="width: 50px;"></th>
+                            <th>商品</th>
+                            <th style="width: 120px;">单价</th>
+                            <th style="width: 140px;">数量</th>
+                            <th style="width: 120px;">小计</th>
+                            <th style="width: 100px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in cart_items %}
+                        <tr data-id="{{ item.id }}" data-price="{{ item.sku.price }}" data-goods-id="{{ item.goods.id }}">
+                            <td><input type="checkbox" class="cart-check" {% if item.selected %}checked{% endif %}></td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <img src="/media/{{ item.show_image }}" class="cart-img mr-3">
+                                    <div>
+                                        <div class="item-title">{{ item.goods.name }}</div>
+                                        <div class="item-sku">{{ item.selected_options_text|default:"标准规格" }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><div class="price">¥{{ item.sku.price }}</div></td>
+                            <td>
+                                <div class="num-box">
+                                    <div class="num-btn minus">-</div>
+                                    <input type="text" class="num-input" value="{{ item.count }}" data-old="{{ item.count }}">
+                                    <div class="num-btn plus">+</div>
+                                </div>
+                            </td>
+                            <td><div class="subtotal">¥0.00</div></td>
+                            <td><span class="delete-btn">删除</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="cart-footer d-flex justify-content-between align-items-center">
+                <label class="check-all"><input type="checkbox" id="checkAllBottom"><span>全选</span></label>
+                <div class="d-flex align-items-center">
+                    <span class="mr-3">已选 <strong id="selectedCountBottom" style="color:#e53935;">0</strong> 件</span>
+                    <span>合计：<span class="total-price" id="totalPrice">¥0.00</span></span>
+                    <button type="button" class="btn-submit-cart" id="submitCart">去结算</button>
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-cart">
+                <div><i class="fa fa-shopping-cart"></i></div>
+                <h5>购物车还是空的</h5>
+                <p>快去挑选喜欢的商品吧</p>
+                <a href="/" class="btn btn-danger mt-2">去逛逛</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">确认删除</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
+            <div class="modal-body">确定要删除该商品吗？</div>
+            <div class="modal-footer"><button class="btn btn-secondary" data-dismiss="modal">取消</button><button class="btn btn-danger" id="confirmDelete">确认删除</button></div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="deleteAllModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">确认删除</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
+            <div class="modal-body">确定要删除选中的商品吗？</div>
+            <div class="modal-footer"><button class="btn btn-secondary" data-dismiss="modal">取消</button><button class="btn btn-danger" id="confirmDeleteAll">确认删除</button></div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(function(){
+    let currentDeleteId=null;
+
+    function getCookie(n){let v=null;if(document.cookie){let c=document.cookie.split(';');for(let i=0;i<c.length;i++){let d=c[i].trim();if(d.startsWith(n+'=')){v=decodeURIComponent(d.split('=')[1]);break;}}}return v;}
+    const csrftoken=getCookie('csrftoken');
+
+    function postJson(url,data){
+        return $.ajax({
+            url:url,
+            type:'POST',
+            data:JSON.stringify(data),
+            contentType:'application/json',
+            headers:{'X-CSRFToken':csrftoken}
+        });
+    }
+
+    function money(num){
+        return '¥' + parseFloat(num||0).toFixed(2);
+    }
+
+    function calcRow(tr){
+        let price = parseFloat(tr.data('price'))||0;
+        let count = parseInt(tr.find('.num-input').val())||1;
+        tr.find('.subtotal').text(money(price*count));
+    }
+
+    function calcAll(){
+        let total=0, cnt=0, all=$('.cart-check').length, ck=0;
+        $('tbody tr').each(function(){
+            let tr = $(this);
+            calcRow(tr);
+            if(tr.find('.cart-check').is(':checked')){
+                ck++;
+                cnt += parseInt(tr.find('.num-input').val())||1;
+                total += parseFloat(tr.data('price')) * parseInt(tr.find('.num-input').val())||0;
+            }
+        });
+        $('#selectedCount,#selectedCountBottom').text(cnt);
+        $('#totalPrice').text(money(total));
+        let isAll = all>0 && all==ck;
+        $('#checkAll,#checkAllBottom').prop('checked',isAll);
+    }
+
+    // ==========================
+    // 单个勾选/取消 → 保存
+    // ==========================
+    $(document).on('change','.cart-check',function(){
+        let tr = $(this).closest('tr');
+        let id = tr.data('id');
+        let selected = $(this).is(':checked');
+        
+        // ✅ 关键：调用你已有的接口
+        postJson('/cart/select', {
+            cart_id: id,
+            selected: selected
+        });
+        
+        calcAll();
+    });
+
+    // ==========================
+    // 全选 → 批量保存
+    // ==========================
+    $('#checkAll,#checkAllBottom').on('change',function(){
+        let checked = $(this).prop('checked');
+        $('.cart-check').prop('checked', checked);
+        $('#checkAll,#checkAllBottom').prop('checked', checked);
+
+        let ids = [];
+        $('.cart-check').each(function(){
+            ids.push($(this).closest('tr').data('id'));
+        });
+
+        // ✅ 调用你写的批量接口
+        postJson('/cart/select-batch', {
+            cart_ids: ids,
+            selected: checked
+        });
+
+        calcAll();
+    });
+
+    // 数量 +
+    $(document).on('click','.plus',function(e){
+        e.stopPropagation();
+        let tr = $(this).closest('tr');
+        let num = parseInt(tr.find('.num-input').val())||1;
+        num++;
+        tr.find('.num-input').val(num);
+        calcRow(tr); calcAll();
+        postJson('/cart/update',{cart_id:tr.data('id'),count:num});
+    });
+
+    // 数量 -
+    $(document).on('click','.minus',function(e){
+        e.stopPropagation();
+        let tr = $(this).closest('tr');
+        let num = parseInt(tr.find('.num-input').val())||1;
+        if(num<=1) return;
+        num--;
+        tr.find('.num-input').val(num);
+        calcRow(tr); calcAll();
+        postJson('/cart/update',{cart_id:tr.data('id'),count:num});
+    });
+
+    $(document).on('blur','.num-input',function(){
+        let val = parseInt($(this).val())||1;
+        if(val<1) val=1;
+        $(this).val(val);
+        calcRow($(this).closest('tr')); calcAll();
+        postJson('/cart/update',{cart_id:$(this).closest('tr').data('id'),count:val});
+    });
+
+    $(document).on('input','.num-input',function(){
+        this.value = this.value.replace(/\D/g,'');
+    });
+
+    $(document).on('click','.delete-btn',function(e){
+        e.stopPropagation();
+        currentDeleteId = $(this).closest('tr').data('id');
+        $('#deleteModal').modal('show');
+    });
+
+    $('#confirmDelete').click(function(){
+        postJson('/cart/delete',{cart_id:currentDeleteId}).done(()=>location.reload());
+    });
+
+    $('#deleteAllBtn').click(function(){
+        let ids = $('.cart-check:checked').map(function(){
+            return $(this).closest('tr').data('id');
+        }).get();
+        if(ids.length===0){alert('请选择商品');return;}
+        $('#deleteAllModal').modal('show');
+    });
+
+    $('#confirmDeleteAll').click(function(){
+        let ids = $('.cart-check:checked').map(function(){
+            return $(this).closest('tr').data('id');
+        }).get();
+        postJson('/cart/delete-batch',{cart_ids:ids}).done(()=>location.reload());
+    });
+
+    $(document).on('click','tbody tr',function(e){
+        if($(e.target).is('input,button,.num-btn,.delete-btn')) return;
+        location.href = '/goods/detail/'+$(this).data('goods-id');
+    });
+
+    $('#submitCart').click(function(){
+        let ids = $('.cart-check:checked').map(function(){
+            return $(this).closest('tr').data('id');
+        }).get();
+        if(ids.length===0){alert('请选择商品');return;}
+        location.href = '/cart/confirm?cart_ids='+ids.join(',');
+    });
+
+    calcAll();
+});
+</script>
+{% endblock %}

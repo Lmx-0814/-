@@ -1,0 +1,611 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}编辑商品 - 商家后台{% endblock %}
+
+{% block body %}
+<style>
+    body {
+        background: #f6f8fb;
+    }
+    .page-wrap {
+        padding: 40px 0;
+    }
+    .edit-card {
+        border: 0;
+        border-radius: 18px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+        overflow: hidden;
+    }
+    .card-header {
+        background: linear-gradient(135deg, #f8f9fa, #eef3ff);
+        border-bottom: 1px solid #edf0f5;
+        font-weight: 700;
+        padding: 18px 22px;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #34495e;
+        margin-bottom: 8px;
+    }
+    .form-control, .form-select {
+        border-radius: 12px;
+        border: 1px solid #dce3ec;
+        padding: 11px 14px;
+        transition: all .2s ease;
+        box-shadow: none !important;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #dce3ec;
+        box-shadow: none !important;
+        outline: none;
+    }
+    textarea.form-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+    .img-preview {
+        width: 120px;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 12px;
+        border: 1px solid #eee;
+    }
+    .image-item {
+        position: relative;
+        display: inline-block;
+        margin-right: 12px;
+        margin-bottom: 12px;
+    }
+    .image-delete {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #dc3545;
+        color: white;
+        border: none;
+        font-size: 14px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        transition: all 0.2s;
+    }
+    .image-delete:hover {
+        background: #c82333;
+    }
+    .default-badge {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        background: #28a745;
+        color: white;
+        font-size: 11px;
+        padding: 3px 6px;
+        border-radius: 6px;
+        font-weight: 600;
+    }
+    .pending-badge {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: #ffc107;
+        color: #212529;
+        font-size: 11px;
+        padding: 3px 6px;
+        border-radius: 6px;
+        font-weight: 600;
+    }
+    .spec-section {
+        border: 1px solid #e8edf4;
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 18px;
+        background: #fff;
+    }
+    .spec-title {
+        font-weight: 700;
+        margin-bottom: 16px;
+        color: #2c3e50;
+        border-bottom: 1px solid #edf0f5;
+        padding-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .spec-title-left {
+        display: flex;
+        align-items: center;
+    }
+    .option-item {
+        margin-bottom: 20px;
+        padding-bottom: 16px;
+        border-bottom: 1px dashed #eee;
+    }
+    .option-item:last-child {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+    .option-name {
+        font-weight: 600;
+        margin-bottom: 10px;
+        color: #34495e;
+    }
+    .upload-btn {
+        display: inline-block;
+        padding: 6px 12px;
+        background: #edf4ff;
+        color: #356ae6;
+        border: 1px solid #d9e7ff;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+    .upload-btn:hover {
+        background: #dfeaff;
+        color: #2458d3;
+    }
+    .spec-name-edit {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 12px;
+    }
+    .spec-name-edit input {
+        width: 180px;
+    }
+    .no-options-tip {
+        color: #8a96a3;
+        font-size: 13px;
+    }
+    .add-spec-section {
+        border: 1px dashed #5b8def;
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 18px;
+        background: #fbfcff;
+    }
+    .btn {
+        border-radius: 8px;
+        font-weight: 600;
+    }
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+    .submit-btn {
+        border-radius: 14px;
+        padding: 12px 24px;
+        font-weight: 700;
+        font-size: 15px;
+        box-shadow: 0 10px 20px rgba(220, 53, 69, .15);
+    }
+    .muted-note {
+        color: #8a96a3;
+        font-size: 13px;
+    }
+    .cover-preview-wrap {
+        display: flex;
+        gap: 18px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+    .cover-preview {
+        width: 160px;
+        height: 160px;
+        border-radius: 16px;
+        border: 1px dashed #ccd7e6;
+        background: #f8fafc;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #9aa7b2;
+        position: relative;
+        cursor: pointer;
+    }
+    .cover-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .cover-preview .placeholder {
+        font-size: 13px;
+        text-align: center;
+        padding: 12px;
+        line-height: 1.5;
+    }
+    .section-title {
+        font-weight: 700;
+        font-size: 15px;
+        color: #2c3e50;
+    }
+</style>
+
+<div class="container page-wrap">
+    <div class="col-lg-9 mx-auto">
+        <div class="edit-card card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div><i class="fa fa-pencil-square-o mr-2"></i>编辑商品</div>
+                <a href="/user/seller" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa fa-arrow-left mr-1"></i>返回商品列表
+                </a>
+            </div>
+
+            <div class="card-body p-4 p-md-5">
+                <form method="post" enctype="multipart/form-data" autocomplete="off" id="goodsEditForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" id="formAction" value="save">
+                    <input type="hidden" name="spec_id" id="specId">
+                    <input type="hidden" name="delete_images" id="deleteImages" value="">
+                    <input type="hidden" name="default_image" id="defaultImage" value="">
+
+                    <!-- 商品基础信息 -->
+                    <div class="mb-4">
+                        <div class="section-title mb-3">基础信息</div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">商品名称 <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control"
+                                   value="{{ goods.name }}" required placeholder="请输入商品名称"
+                                   title="{{ goods.full_name }}">
+                            <div class="muted-note mt-1">显示名称：{{ goods.display_name }}</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">所属分类 <span class="text-danger">*</span></label>
+                            <select name="categories" class="form-select" multiple required size="5">
+                                {% for c in category_list %}
+                                <option value="{{ c.id }}" {% if c in goods.categories.all %}selected{% endif %}>
+                                    {{ c.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="muted-note mt-2">按住 Ctrl（Windows）或 Command（Mac）可多选</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">商品封面</label>
+                            <div class="cover-preview-wrap">
+                                <div class="cover-preview" id="coverPreview" onclick="document.getElementById('coverInput').click()">
+                                    {% if goods.cover %}
+                                    <img src="/media/{{ goods.cover }}" alt="商品封面">
+                                    {% else %}
+                                    <div class="placeholder">点击上传封面<br>建议尺寸 800x800px</div>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow-1">
+                                    <input type="file" name="cover" class="form-control" accept="image/*" id="coverInput" style="display:none;">
+                                    <button type="button" class="btn btn-outline-primary mt-2" onclick="document.getElementById('coverInput').click()">
+                                        <i class="fa fa-upload mr-1"></i>选择图片
+                                    </button>
+                                    <div class="muted-note mt-2">不上传则保留原有图片</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">商品简介</label>
+                            <textarea name="desc" rows="3" class="form-control"
+                                      placeholder="请输入商品简短描述，显示在商品列表页">{{ goods.desc|default:'' }}</textarea>
+                        </div>
+
+                        <div class="mb-0">
+                            <label class="form-label">商品详情</label>
+                            <textarea name="content" rows="8" class="form-control"
+                                      placeholder="请输入商品详细介绍、规格参数、使用说明等">{{ goods.content|default:'' }}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- 规格管理 -->
+                    <div class="mb-4">
+                        <div class="section-title mb-3">规格管理</div>
+                        <div class="muted-note d-block mb-3">
+                            {% if goods.parent is None %}
+                                <i class="fa fa-info-circle mr-1"></i>主系列：可添加/编辑/删除规格名称，修改后所有子系列自动同步
+                            {% else %}
+                                <i class="fa fa-info-circle mr-1"></i>子系列：规格名称继承自主系列，仅可编辑规格值图片
+                            {% endif %}
+                        </div>
+
+                        <!-- 添加规格按钮（仅主系列显示） -->
+                        {% if goods.parent is None %}
+                        <div class="add-spec-section" id="addSpecSection">
+                            <div class="d-flex align-items-center">
+                                <button type="button" class="btn btn-soft-primary btn-sm" id="showAddSpecBtn">
+                                    <i class="fa fa-plus mr-1"></i>添加新规格
+                                </button>
+                            </div>
+                            <div class="mt-3 d-none" id="addSpecForm">
+                                <div class="d-flex align-items-center">
+                                    <input type="text" id="newSpecName" name="new_spec_name" class="form-control form-control-sm w-25" 
+                                           placeholder="请输入规格名称（如：颜色、尺码）" required>
+                                    <button type="button" class="btn btn-primary btn-sm ml-2" id="saveNewSpecBtn">
+                                        保存
+                                    </button>
+                                    <button type="button" class="btn btn-secondary btn-sm ml-2" id="cancelAddSpecBtn">
+                                        取消
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- 规格列表 -->
+                        {% for spec in goods_specs %}
+                        <div class="spec-section">
+                            <div class="spec-title">
+                                <div class="spec-title-left">
+                                    {% if goods.parent is None %}
+                                        <span class="spec-name-text" id="specNameText_{{ spec.id }}">{{ spec.name }}</span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary ml-2" onclick="editSpecName({{ spec.id }})">
+                                            <i class="fa fa-pencil mr-1"></i>编辑
+                                        </button>
+                                        <div class="spec-name-edit d-none" id="specNameEdit_{{ spec.id }}">
+                                            <input type="text" name="spec_name_{{ spec.id }}" 
+                                                   class="form-control form-control-sm" 
+                                                   value="{{ spec.name }}" 
+                                                   placeholder="请输入规格名称"
+                                                   required>
+                                            <button type="button" class="btn btn-sm btn-primary ml-1" onclick="saveSpecName({{ spec.id }})">
+                                                保存
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-secondary ml-1" onclick="cancelSpecName({{ spec.id }})">
+                                                取消
+                                            </button>
+                                        </div>
+                                    {% else %}
+                                        {{ spec.name }}
+                                        <span class="text-muted small ml-2">（继承自主系列）</span>
+                                    {% endif %}
+                                </div>
+                                <!-- 删除规格按钮（仅主系列显示） -->
+                                {% if goods.parent is None %}
+                                <button type="button" class="btn btn-sm btn-danger" 
+                                        onclick="deleteSpec({{ spec.id }}, '{{ spec.name }}')">
+                                    <i class="fa fa-trash mr-1"></i>删除
+                                </button>
+                                {% endif %}
+                            </div>
+                            
+                            {% if spec.options %}
+                                {% for option in spec.options %}
+                                <div class="option-item">
+                                    <div class="option-name">
+                                        {{ option.value }}
+                                    </div>
+                                
+                                    <!-- 图片展示 -->
+                                    <div class="images-container" id="imagesContainer_{{ option.id }}">
+                                        {% for img in option.images.all %}
+                                        <div class="image-item" data-image-id="{{ img.id }}">
+                                            {% if img.is_default %}
+                                            <span class="default-badge">主图</span>
+                                            {% endif %}
+                                            <img src="/media/{{ img.image }}" class="img-preview"
+                                                 onclick="setDefaultImage({{ img.id }})" style="cursor:pointer;"
+                                                 title="点击设为主图">
+                                            <button type="button" class="image-delete" onclick="deleteImage({{ img.id }})">×</button>
+                                        </div>
+                                        {% empty %}
+                                        <span class="no-options-tip">暂无图片，点击下方按钮上传</span>
+                                        {% endfor %}
+                                    </div>
+                                
+                                    <!-- 上传区 -->
+                                    <div id="uploadArea_{{ option.id }}" class="mt-2">
+                                        <input type="file" name="spec_image_{{ option.id }}"
+                                               accept="image/*" multiple
+                                               onchange="previewSpecImages(this, {{ option.id }})">
+                                    </div>
+                                
+                                    <button type="button" class="btn btn-sm btn-outline-primary mt-2"
+                                            onclick="addUploadInput({{ option.id }})">
+                                        <i class="fa fa-plus mr-1"></i>继续添加图片
+                                    </button>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="no-options-tip">该规格暂无规格值，请先在商品添加页面添加规格值</div>
+                            {% endif %}
+                        </div>
+                        {% empty %}
+                        <div class="text-muted py-4 text-center">暂无规格，点击上方按钮添加</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- 上下架状态 -->
+                    <div class="mb-4">
+                        <div class="section-title mb-3">商品状态</div>
+                        <div class="form-group">
+                            <label class="form-label">上架状态</label>
+                            <select name="is_online" class="form-select">
+                                <option value="1" {% if goods.is_online %}selected{% endif %}>上架（前台可见）</option>
+                                <option value="0" {% if not goods.is_online %}selected{% endif %}>下架（前台不可见）</option>
+                            </select>
+                            <div class="muted-note mt-2">控制商品是否在商城前台展示</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-danger submit-btn px-4" id="saveBtn">
+                            <i class="fa fa-save mr-1"></i>保存修改
+                        </button>
+                        <a href="/user/seller" class="btn btn-secondary ml-2 px-4">
+                            取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const coverInput = document.getElementById('coverInput');
+    const coverPreview = document.getElementById('coverPreview');
+
+    // 封面图预览
+    coverInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                coverPreview.innerHTML = `<img src="${event.target.result}" alt="商品封面">`;
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // 规格图片预览
+    function previewSpecImages(input, optionId) {
+        const files = Array.from(input.files);
+        if (!files.length) return;
+
+        const container = document.getElementById(`imagesContainer_${optionId}`);
+
+        const emptyText = container.querySelector('.no-options-tip');
+        if (emptyText) emptyText.remove();
+
+        files.forEach(file => {
+            const reader = new FileReader();
+
+            reader.onload = function(e){
+                const div = document.createElement('div');
+                div.className = 'image-item';
+                div.innerHTML = `
+                    <span class="pending-badge">待上传</span>
+                    <img src="${e.target.result}" class="img-preview">
+                `;
+                container.appendChild(div);
+            };
+
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // 删除已上传图片
+    function deleteImage(imageId) {
+        if (confirm('确定要删除这张图片吗？')) {
+            const deleteInput = document.getElementById('deleteImages');
+            deleteInput.value = deleteInput.value ? deleteInput.value + ',' + imageId : imageId;
+            
+            const parent = event.target.parentElement;
+            const container = parent.parentElement;
+            parent.remove();
+            
+            if (container.querySelectorAll('.image-item').length === 0) {
+                container.innerHTML = '<span class="no-options-tip">暂无图片，点击下方按钮上传</span>';
+            }
+        }
+    }
+
+    // 设置默认主图
+    function setDefaultImage(imageId) {
+        if (confirm('确定要将这张图片设为主图吗？')) {
+            document.getElementById('defaultImage').value = imageId;
+            document.getElementById('goodsEditForm').submit();
+        }
+    }
+
+    // 规格名称编辑
+    function editSpecName(specId) {
+        document.getElementById(`specNameText_${specId}`).classList.add('d-none');
+        document.getElementById(`specNameEdit_${specId}`).classList.remove('d-none');
+        const input = document.getElementById(`specNameEdit_${specId}`).querySelector('input');
+        input.focus();
+        input.select();
+    }
+
+    function cancelSpecName(specId) {
+        const editDiv = document.getElementById(`specNameEdit_${specId}`);
+        const textSpan = document.getElementById(`specNameText_${specId}`);
+        editDiv.querySelector('input').value = textSpan.textContent;
+        editDiv.classList.add('d-none');
+        textSpan.classList.remove('d-none');
+    }
+
+    function saveSpecName(specId) {
+        const input = document.getElementById(`specNameEdit_${specId}`).querySelector('input');
+        const newName = input.value.trim();
+        
+        if (!newName) {
+            alert('规格名称不能为空');
+            input.focus();
+            return;
+        }
+        
+        document.getElementById(`specNameText_${specId}`).textContent = newName;
+        document.getElementById('goodsEditForm').submit();
+    }
+
+    // 添加规格相关逻辑
+    document.getElementById('showAddSpecBtn').addEventListener('click', function() {
+        document.getElementById('addSpecForm').classList.remove('d-none');
+        document.getElementById('newSpecName').focus();
+    });
+
+    document.getElementById('cancelAddSpecBtn').addEventListener('click', function() {
+        document.getElementById('addSpecForm').classList.add('d-none');
+        document.getElementById('newSpecName').value = '';
+    });
+
+    document.getElementById('saveNewSpecBtn').addEventListener('click', function() {
+        const newSpecName = document.getElementById('newSpecName').value.trim();
+        if (!newSpecName) {
+            alert('规格名称不能为空');
+            document.getElementById('newSpecName').focus();
+            return;
+        }
+        
+        document.getElementById('formAction').value = 'add_spec';
+        document.getElementById('goodsEditForm').submit();
+    });
+
+    // 删除规格相关逻辑
+    function deleteSpec(specId, specName) {
+        if (confirm(`确定要删除规格「${specName}」吗？\n\n⚠️ 警告：删除后所有子系列的该规格也会被删除，且所有关联的规格值、图片和SKU数据都会被永久清除，无法恢复！`)) {
+            document.getElementById('formAction').value = 'delete_spec';
+            document.getElementById('specId').value = specId;
+            document.getElementById('goodsEditForm').submit();
+        }
+    }
+
+    // 点击保存按钮时重置action为save
+    document.getElementById('saveBtn').addEventListener('click', function() {
+        document.getElementById('formAction').value = 'save';
+    });
+
+    // 添加新的上传框
+    function addUploadInput(optionId){
+        const div = document.createElement('div');
+        div.innerHTML = `
+            <input type="file" name="spec_image_${optionId}"
+                   accept="image/*" multiple
+                   onchange="previewSpecImages(this, ${optionId})"
+                   style="margin-top:6px;">
+        `;
+        document.getElementById(`uploadArea_${optionId}`).appendChild(div);
+    }
+
+    // 表单提交处理
+    document.getElementById('goodsEditForm').addEventListener('submit', function(e) {
+        // 清空空隐藏域
+        const deleteInput = document.getElementById('deleteImages');
+        const defaultInput = document.getElementById('defaultImage');
+        
+        if (!deleteInput.value.trim()) {
+            deleteInput.value = '';
+        }
+        if (!defaultInput.value.trim()) {
+            defaultInput.value = '';
+        }
+    });
+</script>
+{% endblock %}

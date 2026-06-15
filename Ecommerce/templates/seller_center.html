@@ -1,0 +1,451 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+{% block title %}卖家中心{% endblock %}
+
+{% block body %}
+
+<style>
+    .seller-stat-card {
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        transition: .2s;
+    }
+
+    .seller-stat-card:hover {
+        transform: translateY(-3px);
+    }
+
+    .stat-title {
+        color: #6c757d;
+        font-size: 14px;
+    }
+
+    .stat-num {
+        font-size: 26px;
+        font-weight: 700;
+        color: #e53935;
+    }
+
+    .seller-card {
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    }
+
+    .goods-img {
+        width: 58px;
+        height: 58px;
+        object-fit: cover;
+        border-radius: 8px;
+        background: #f1f1f1;
+    }
+
+    .goods-name {
+        font-weight: 600;
+        color: #333;
+        max-width: 160px;
+    }
+
+    .goods-sub {
+        color: #999;
+        font-size: 12px;
+    }
+
+    .sku-img {
+        width: 64px;
+        height: 64px;
+        object-fit: cover;
+        border-radius: 8px;
+        background: #f1f1f1;
+    }
+
+    .table td,
+    .table th {
+        vertical-align: middle;
+    }
+
+    .filter-box {
+        background: #fff;
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        margin-bottom: 20px;
+    }
+
+    .stock-warning {
+        color: #e53935;
+        font-weight: 600;
+    }
+
+    .modal-xl {
+        max-width: 1300px !important;
+    }
+
+    .text-ellipsis {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .table-num {
+        max-width: 80px;
+        text-align: right;
+        padding-right: 15px !important;
+    }
+
+    .sku-spec-value {
+        max-width: 120px;
+    }
+
+    /* ✅ 新增：主系列标识样式 */
+    .main-series-tag {
+        color: #007bff;
+        font-weight: 600;
+        margin-right: 4px;
+    }
+</style>
+
+<div class="container mb-5">
+
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="font-weight-bold mb-1">卖家中心</h4>
+            <div class="text-muted">商品管理、规格上下架、库存价格维护</div>
+        </div>
+        <a href="/goods/add" class="btn btn-danger">
+            + 添加商品
+        </a>
+    </div>
+
+    <!-- 经营数据概览 -->
+    <div class="row mb-4">
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card seller-stat-card">
+                <div class="card-body">
+                    <div class="stat-title">商品总数</div>
+                    <div class="stat-num">{{ goods_list|length }}</div>
+                    <div class="text-muted small">含主系列+子商品</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card seller-stat-card">
+                <div class="card-body">
+                    <div class="stat-title">上架商品</div>
+                    <div class="stat-num">{{ online_goods_count|default:0 }}</div>
+                    <div class="text-muted small">仅子商品</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card seller-stat-card">
+                <div class="card-body">
+                    <div class="stat-title">库存预警</div>
+                    <div class="stat-num">{{ low_stock_count|default:0 }}</div>
+                    <div class="text-muted small">库存低于 10</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3 mb-3">
+            <div class="card seller-stat-card">
+                <div class="card-body">
+                    <div class="stat-title">累计销量</div>
+                    <div class="stat-num">{{ total_sales|default:0 }}</div>
+                    <div class="text-muted small">所有 SKU 销量</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 搜索筛选区 -->
+    <div class="filter-box">
+        <form method="get" class="row align-items-end">
+            <div class="col-md-4 mb-2">
+                <label class="small text-muted">商品名称</label>
+                <input type="text" name="keyword" value="{{ keyword }}" class="form-control" placeholder="请输入商品名称">
+            </div>
+
+            <div class="col-md-3 mb-2">
+                <label class="small text-muted">商品状态</label>
+                <select name="status" class="form-control">
+                    <option value="">全部状态</option>
+                    <option value="online" {% if status == 'online' %}selected{% endif %}>已上架</option>
+                    <option value="offline" {% if status == 'offline' %}selected{% endif %}>已下架</option>
+                </select>
+            </div>
+
+            <div class="col-md-3 mb-2">
+                <label class="small text-muted">库存状态</label>
+                <select name="stock_status" class="form-control">
+                    <option value="">全部库存</option>
+                    <option value="low" {% if stock_status == 'low' %}selected{% endif %}>库存预警</option>
+                    <option value="empty" {% if stock_status == 'empty' %}selected{% endif %}>库存为 0</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 mb-2">
+                <button class="btn btn-danger btn-block">筛选</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 商品列表 -->
+    <div class="card seller-card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="font-weight-bold mb-0">商品管理</h5>
+                <span class="text-muted small">共 {{ goods_list|length }} 个商品</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>商品</th>
+                            <th>价格</th>
+                            <th>库存</th>
+                            <th>销量</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
+                            <th style="width:160px;">操作</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                    {% for g in goods_list %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if g.cover %}
+                                        <img src="/media/{{ g.cover }}" class="goods-img mr-3">
+                                    {% else %}
+                                        <div class="goods-img mr-3 d-flex align-items-center justify-content-center text-muted">
+                                            无图
+                                        </div>
+                                    {% endif %}
+
+                                    <div>
+                                        <!-- ✅ 修改3：主系列添加蓝色标识 -->
+                                        <div class="goods-name text-ellipsis" title="{{ g.name }}">
+                                            {% if g.parent is None %}
+                                                <span class="main-series-tag">[主系列]</span>
+                                            {% endif %}
+                                            {{ g.name }}
+                                        </div>
+                                        <div class="goods-sub">商品ID：{{ g.id }}</div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- ✅ 修改4：主系列价格显示特殊值 -->
+                            <td class="table-num">
+                                {% if g.parent is None %}
+                                    <span class="text-muted">无规格</span>
+                                {% else %}
+                                    {% if g.first_online_sku %}
+                                        <span class="text-danger font-weight-bold text-ellipsis" title="¥ {{ g.first_online_sku.price }}">¥ {{ g.first_online_sku.price }}</span>
+                                    {% else %}
+                                        <span class="text-muted">暂无可售规格</span>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+
+                            <!-- ✅ 修改5：主系列库存显示特殊值 -->
+                            <td class="table-num">
+                                {% if g.parent is None %}
+                                    <span class="text-muted">-</span>
+                                {% else %}
+                                    {% if g.first_online_sku %}
+                                        {% if g.first_online_sku.stock <= 10 %}
+                                            <span class="stock-warning text-ellipsis" title="{{ g.first_online_sku.stock }}">{{ g.first_online_sku.stock }}</span>
+                                            <span class="badge badge-warning">预警</span>
+                                        {% else %}
+                                            <span class="text-ellipsis" title="{{ g.first_online_sku.stock }}">{{ g.first_online_sku.stock }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">0</span>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+
+                            <!-- ✅ 修改6：主系列销量显示特殊值 -->
+                            <td class="table-num">
+                                {% if g.parent is None %}
+                                    <span class="text-muted">-</span>
+                                {% else %}
+                                    <span class="text-ellipsis" title="{{ g.display_sales }}">{{ g.display_sales }}</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- ✅ 修改7：主系列状态显示专属徽章 -->
+                            <!-- 替换原来的商品状态td -->
+                                <td>
+                                    {% if g.parent is None %}
+                                        <span class="badge badge-info px-2 py-1">主系列</span>
+                                    {% else %}
+                                        {% if g.is_available %}
+                                            <span class="badge badge-success px-2 py-1">已上架</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary px-2 py-1">已下架</span>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+
+                            <td>
+                                {{ g.created_at|date:"Y-m-d H:i" }}
+                            </td>
+
+                            <!-- ✅ 修改8：主系列操作按钮替换为编辑主系列 -->
+                            <td>
+                                {% if g.parent is None %}
+                                    <a href="/goods/edit/{{ g.id }}" class="btn btn-sm btn-primary">
+                                        编辑主系列
+                                    </a>
+                                    <a href="/goods/detail/{{ g.id }}" class="btn btn-sm btn-outline-info ml-2">
+                                        预览
+                                    </a>
+                                {% else %}
+                                    <button class="btn btn-sm btn-warning" data-toggle="modal"
+                                            data-target="#skuModal{{ g.id }}">
+                                        规格管理
+                                    </button>
+                                    <a href="/goods/detail/{{ g.id }}" class="btn btn-sm btn-outline-info ml-2">
+                                        预览
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-5">
+                                暂无商品，点击右上角添加商品
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+{% for g in goods_list %}
+{% if g.parent is not None %}
+<div class="modal fade" id="skuModal{{ g.id }}" tabindex="-1" role="dialog" aria-labelledby="skuModalLabel{{ g.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header bg-light">
+                <div>
+                    <h5 class="modal-title text-ellipsis" style="max-width: 600px;" title="{{ g.name }} — SKU 规格管理" id="skuModalLabel{{ g.id }}">{{ g.name }} — SKU 规格管理</h5>
+                    <small class="text-muted">可单独修改每个规格的价格、库存和上下架状态</small>
+                </div>
+
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="alert alert-light border mb-3">
+                    <strong>提示：</strong>
+                    如果某个规格下架，前台会自动展示下一个已上架规格；如果全部规格下架，商品会显示为已下架。
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width:80px;">规格图片</th>
+                                {% for spec_name in g.spec_names %}
+                                <th>{{ spec_name }}</th>
+                                {% endfor %}
+                                <th style="width:100px;">售价</th>
+                                <th style="width:100px;">库存</th>
+                                <th style="width:80px;">销量</th>
+                                <th style="width:80px;">状态</th>
+                                <th style="width:140px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sku in g.skus.all %}
+                            <tr>
+                                <form method="post" action="/goods/sku_update/{{ sku.id }}">
+                                    {% csrf_token %}
+                                    <td>
+                                        {% with first_spec=sku.sku_specs.first %}
+                                            {% if first_spec and first_spec.option.images.exists %}
+                                                <img src="/media/{{ first_spec.option.images.first.image }}" class="sku-img">
+                                            {% else %}
+                                                <img src="/media/{{ g.cover }}" class="sku-img">
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+
+                                    <!-- ✅ 核心修复：按表头顺序渲染规格列，100%不会错位 -->
+                                    {% for spec_name in g.spec_names %}
+    {% with spec=sku.sku_specs|get_spec_by_name:spec_name %}
+        {% if spec %}
+            <td class="sku-spec-value text-ellipsis" title="{{ spec.option.value }}">
+                {{ spec.option.value }}
+            </td>
+        {% else %}
+            <td class="text-muted">-</td>
+        {% endif %}
+    {% endwith %}
+{% endfor %}
+
+                                    <td>
+                                        <input type="number" step="0.01" name="price" value="{{ sku.price }}" class="form-control form-control-sm" required>
+                                    </td>
+                                    <td>
+                                        <input type="number" min="0" name="stock" value="{{ sku.stock }}" class="form-control form-control-sm" required>
+                                    </td>
+
+                                    <td class="table-num text-ellipsis" title="{{ sku.sales }}">
+                                        {{ sku.sales }}
+                                    </td>
+
+                                    <td>
+                                        {% if sku.is_online %}
+                                            <span class="badge badge-success">上架</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary">下架</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <button type="submit" class="btn btn-sm btn-block btn-primary mb-1">保存</button>
+                                        <button type="button" class="btn btn-sm btn-block btn-secondary" onclick="location.href='/goods/sku_toggle/{{ sku.id }}'">
+                                            {% if sku.is_online %}下架{% else %}上架{% endif %}
+                                        </button>
+                                    </td>
+                                </form>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="{{ g.spec_names|length|add:6 }}" class="text-center py-4">暂无规格，请先添加规格和SKU</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <a href="/goods/edit/{{ g.id }}" class="btn btn-primary btn-sm">编辑商品信息</a>
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">关闭</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+{% endblock %}

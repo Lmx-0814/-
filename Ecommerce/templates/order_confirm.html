@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+
+{% block title %}确认订单{% endblock %}
+
+{% block body %}
+
+<style>
+body {
+    background-color: #f8f9fa;
+}
+
+.confirm-card {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    background: #fff;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+
+.address-item {
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.address-item.active {
+    border-color: #007bff !important;
+    background-color: #f7fbff !important;
+}
+
+.goods-img {
+    width: 90px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.goods-name {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.price {
+    color: #dc3545;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.total-price {
+    font-size: 26px;
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.submit-bar {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+}
+.check-mark {
+    color: #007bff;
+    position: absolute;
+    top: 12px;
+    right: 15px;
+    display: none;
+}
+</style>
+
+<div class="container py-5">
+    <h3 class="mb-4">确认订单</h3>
+
+    <!-- 收货地址 -->
+    <div class="card confirm-card mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="section-title">收货地址</div>
+                <a href="/user/address" class="btn btn-sm btn-outline-danger">
+                    + 添加新地址
+                </a>
+            </div>
+
+            {% if addr_list %}
+            <div class="address-list">
+                {% for addr in addr_list %}
+                <div class="address-item 
+                            p-3 border rounded mb-2 position-relative 
+                            {% if addr.is_default %}border-danger{% endif %}"
+                     data-addr-id="{{ addr.id }}">
+
+                    <i class="fa fa-check check-mark"></i>
+
+                    <div class="mb-2">
+                        <strong>{{ addr.receiver }}</strong>
+                        <span class="ml-3">{{ addr.phone }}</span>
+                        {% if addr.is_default %}
+                        <span class="badge badge-danger ml-2">默认</span>
+                        {% endif %}
+                    </div>
+                    <div class="text-muted">
+                        {{ addr.province }} {{ addr.city }} {{ addr.district }} {{ addr.detail }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-muted py-3">
+                你还没有收货地址
+                <a href="/user/address" class="btn btn-sm btn-outline-danger ml-3">去添加地址</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <input type="hidden" id="selected_addr_id" value="{{ selected_addr.id|default:'' }}">
+
+    <!-- 商品信息 -->
+        <div class="card confirm-card mb-4">
+    <div class="card-body p-4">
+        <div class="section-title">商品信息</div>
+
+        {% if cart_items %}
+            {% for item in cart_items %}
+            <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                <img src="/media/{{ item.sku.goods.cover }}"
+                     class="goods-img mr-3">
+                <div class="flex-grow-1">
+                    <div class="goods-name mb-2">{{ item.sku.goods.name }}</div>
+                    <div class="text-muted small">
+                        规格：
+                        {% for spec in item.sku.sku_specs.all %}
+                            {{ spec.option.value }}{% if not forloop.last %} / {% endif %}
+                        {% empty %}
+                            标准规格
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="price">¥ {{ item.sku.price }}</div>
+                    <div class="text-muted small">x {{ item.count }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if sku %}
+        <div class="d-flex align-items-center">
+            <img src="/media/{{ sku.goods.cover }}"
+                 class="goods-img mr-3">
+            <div class="flex-grow-1">
+                <div class="goods-name mb-2">{{ sku.goods.name }}</div>
+                <div class="text-muted small">
+                    规格：
+                    {% for spec in sku.sku_specs.all %}
+                        {{ spec.option.value }}{% if not forloop.last %} / {% endif %}
+                    {% empty %}
+                        标准规格
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="text-right">
+                <div class="price">¥ {{ sku.price }}</div>
+                <div class="text-muted small">x {{ count }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+    <!-- 订单备注 -->
+    <div class="card confirm-card mb-4">
+        <div class="card-body p-4">
+            <div class="section-title">订单备注</div>
+            <textarea id="remark" class="form-control" rows="3" placeholder="选填：给卖家留言"></textarea>
+        </div>
+    </div>
+
+    <!-- 金额结算 -->
+    <div class="card confirm-card mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between mb-2">
+                <span>商品金额</span>
+                <span>¥ {{ total_price }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span>运费</span>
+                <span>¥ 0.00</span>
+            </div>
+            <hr>
+            <div class="d-flex justify-content-between align-items-center">
+                <strong>应付金额</strong>
+                <span class="total-price">¥ {{ total_price }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提交订单 -->
+    <div class="submit-bar p-4 d-flex justify-content-end align-items-center">
+        <div class="mr-4">
+            合计：<span class="total-price">¥ {{ total_price }}</span>
+        </div>
+        <button id="submitOrderBtn"
+                class="btn btn-danger btn-lg px-5"
+                {% if not selected_addr %}disabled{% endif %}>
+            提交订单
+        </button>
+    </div>
+
+</div>
+
+<script>
+// 全局选中地址ID
+let currentSelectedAddrId = "";
+
+// 初始化地址选中
+function initSelectedAddress() {
+    const items = document.querySelectorAll('.address-item');
+    items.forEach(item => {
+        let aid = item.dataset.addrId;
+        let checkDom = item.querySelector('.check-mark');
+        if(aid === currentSelectedAddrId){
+            item.classList.add("active");
+            if(checkDom) checkDom.style.display = "block";
+        }else{
+            item.classList.remove("active");
+            if(checkDom) checkDom.style.display = "none";
+        }
+    })
+    // 控制按钮
+    const submitBtn = document.getElementById("submitOrderBtn");
+    if(submitBtn){
+        submitBtn.disabled = !currentSelectedAddrId;
+    }
+}
+
+// 页面加载初始化
+document.addEventListener('DOMContentLoaded',function(){
+    // 默认选中
+    currentSelectedAddrId = "{{ selected_addr.id|default:'' }}";
+    initSelectedAddress();
+
+    // 绑定地址点击事件
+    document.querySelectorAll('.address-item').forEach(item=>{
+        item.addEventListener("click",function(){
+            currentSelectedAddrId = this.dataset.addrId;
+            initSelectedAddress();
+        })
+    })
+})
+
+
+// 提交订单
+document.getElementById('submitOrderBtn').addEventListener('click', function () {
+    const addrId = currentSelectedAddrId;
+    const remark = document.getElementById('remark').value.trim();
+
+    if (!addrId) {
+        alert('请选择收货地址！');
+        return;
+    }
+
+    const params = new URLSearchParams();
+    params.append('address_id', addrId);
+    params.append('remark', remark);
+
+    // 立即购买 单个商品
+    {% if sku %}
+        params.append('sku_id', '{{ sku.id }}');
+        params.append('count', '{{ count }}');
+    {% endif %}
+
+    // 购物车 多商品 循环塞入数组
+    {% if cart_items %}
+        params.append('source', 'cart');
+        {% for item in cart_items %}
+            params.append('sku_list', '{{ item.sku.id }}');
+            params.append('num_list', '{{ item.count }}');
+        {% endfor %}
+    {% endif %}
+
+    // 请求地址统一为当前类视图
+    fetch('/orders/confirm', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: params
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.code === 0) {
+            alert('订单提交成功！');
+            location.href = '/orders/pay/' + data.order_id + '/';
+        } else {
+            alert(data.msg);
+        }
+    }).catch(err=>{
+        alert("网络异常，请重试");
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block body %}
+<div class="container py-4">
+  <div class="card mx-auto shadow-sm" style="max-width:500px">
+    <div class="card-header bg-white text-center">
+      <!-- 商品封面图 -->
+      <img src="/media/{{ goods.cover }}" 
+           class="rounded mb-2" 
+           style="width:120px; height:120px; object-fit:cover;">
+      
+      <!-- 商品大标题 -->
+      <h4 class="font-weight-bold mb-1">{{ goods.name }}</h4>
+      <p class="text-muted small">添加规格 / 图片 / 价格 / 库存</p>
+    </div>
+
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="mb-2">
+          <label>颜色</label>
+          <select name="color_id" class="form-control" required>
+            {% for c in colors %}
+            <option value="{{c.id}}">{{c.name}}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-2">
+          <label>尺码</label>
+          <select name="size_id" class="form-control" required>
+            {% for s in sizes %}
+            <option value="{{s.id}}">{{s.name}}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-2">
+          <label>价格</label>
+          <input type="number" step="0.01" name="price" class="form-control" required>
+        </div>
+
+        <div class="mb-2">
+          <label>库存</label>
+          <input type="number" name="stock" class="form-control" required>
+        </div>
+
+        <!-- SKU 图片 -->
+        <div class="mb-3">
+          <label>SKU 图片（当前颜色款式图）</label>
+          <input type="file" name="image" class="form-control-file">
+        </div>
+
+        <button class="btn btn-danger btn-block">添加此规格</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

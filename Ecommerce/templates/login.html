@@ -1,0 +1,370 @@
+{% extends 'base.html' %}
+
+
+{% block title %}用户登录{% endblock %}
+
+
+
+{% block body %}
+	<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+      <div class="card p-4">
+        <h3 class="text-center mb-4">用户登录</h3>
+        <div >
+          {% csrf_token %}
+
+          <div class="form-group">
+            <label>手机号</label>
+            <input type="text" id="phone" class="form-control" required placeholder="请输入正确手机号">
+            <small id="phoneError" style="color:red; display:none; margin-top:5px;">手机号格式错误</small>
+            <small id="NOphone" style="color:red; display:none; margin-top:5px;">手机号未注册</small>
+          </div>
+
+          <div class="form-group">
+            <label>密码</label>
+            <input type="password" id="password" class="form-control" required placeholder="请输入密码">
+              <small id="pwdError" style="color:red; display:none; margin-top:5px;">密码错误</small>
+
+          </div>
+
+  <div class="form-group">
+                            <label>验证码</label>
+                            <div class="d-flex">
+                                <input type="text" style="width: 120px" id="img_yzm" class="form-control mr-2" required placeholder="验证码">
+                                <div class="col-4" ><img style="width: 150px" height="40px" id="img" src="/yzm_img/"></div>
+                            </div>
+                            <small id="smsError" style="color:red; display:none; margin-top:5px;">验证码输入错误</small>
+
+                        </div>
+
+          <div class="form-group form-check">
+            <input type="checkbox" name="remember" class="form-check-input" id="remember" checked>
+            <label class="form-check-label" for="remember">7天内自动登录</label>
+          </div>
+
+          {% if msg %}
+          <div class="alert alert-danger small py-2">{{ msg }}</div>
+          {% endif %}
+
+          <button id="loggin" class="btn btn-danger btn-block">登 录</button>
+
+          <div class="d-flex justify-content-between mt-3 small">
+            <a href="javascript:;" id="forgotPasswordLink">忘记密码？</a>
+            <a href="/user/register">立即注册</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="forgotPasswordModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">找回密码</h5>
+        <button type="button" class="close" data-dismiss="modal">
+          <span>&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="forgotPasswordForm">
+          <div class="form-group">
+            <label>手机号</label>
+            <input type="text" id="resetPhone" class="form-control" maxlength="11" placeholder="请输入完整手机号">
+            <small id="resetPhoneError" style="color:red; display:none;">请填写正确的手机号</small>
+          </div>
+
+          <div class="form-group">
+            <label>验证码</label>
+            <div class="d-flex">
+              <input type="text" id="resetCode" class="form-control mr-2" placeholder="请输入验证码" style="flex: 1;">
+              <button type="button" id="sendResetCodeBtn" class="btn btn-secondary">获取验证码</button>
+            </div>
+            <small id="resetCodeError" style="color:red; display:none;"></small>
+          </div>
+
+          <div class="form-group">
+            <label>新密码</label>
+            <input type="password" id="newPassword" class="form-control" placeholder="请设置新密码（6-16位，无空格）">
+            <small id="newPasswordError" style="color:red; display:none;">密码长度需要6-16位，且不能包含空格</small>
+          </div>
+
+          <div class="form-group">
+            <label>确认密码</label>
+            <input type="password" id="confirmPassword" class="form-control" placeholder="请再次输入新密码">
+            <small id="confirmPasswordError" style="color:red; display:none;">两次输入的密码不一致</small>
+          </div>
+
+          <div id="resetSuccessMsg" class="alert alert-success" style="display:none;"></div>
+          <div id="resetErrorMsg" class="alert alert-danger" style="display:none;"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+        <button type="button" id="resetPasswordBtn" class="btn btn-danger">确认修改</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+    <script>
+        $('#img').click(function () {
+        const time = new Date()
+        $(this).attr('src',`/yzm_img/?`+time.getTime())
+    })
+
+        $(function () {   
+            $.ajaxSetup({
+        headers: {
+            "X-CSRFToken": $('[name=csrfmiddlewaretoken]').val()
+        }
+    });
+
+            $(document).on('click', function () {
+                $("#smsError").hide();
+                $("#NOphone").hide();
+                $("#pwdError").hide();
+                $("#error").hide();
+            });
+
+            $("#loginForm").on('click', function (e) {
+                e.stopPropagation();
+            });
+
+            $('#loggin').click(function () {
+                const phone = $('#phone').val()
+                const password = $('#password').val()
+                const img_yzm = $('#img_yzm').val()
+                if (!/^1[3-9]\d{9}$/.test(phone)) {
+                    $("#phoneError").show()
+                    return;
+                }
+                $.ajax({
+                    url: '/user/login',
+                    type: 'post',
+                    data: {
+                        'phone': phone,
+                        'password': password,
+                        'img_yzm': img_yzm,
+                        csrfmiddlewaretoken: '{{ csrf_token }}'
+                    },
+                    success: function (res) {
+                        if (res.code === 301) {
+                            $("#smsError").text(res.msg).show();
+                        }
+                        if (res.code === 10000) {
+                            $("#NOphone").text(res.msg).show();
+                        }
+                        if (res.code === 10001) {
+                            $("#pwdError").text(res.msg).show();
+                        }
+                        if (res.code === 0) {
+                            location.href = res.login_url
+                        } else {
+                            $('#img').attr('src', `/yzm_img/?` + new Date().getTime())
+                        }
+                    }
+                })
+            })
+
+            let resetCountdown = 0;
+            let resetTimer = null;
+
+            $('#forgotPasswordLink').click(function() {
+                $('#forgotPasswordModal').modal('show');
+                resetForm();
+            });
+
+            $('#sendResetCodeBtn').click(function() {
+                const phone = $('#resetPhone').val();
+                
+                if (!phone || !/^1[3-9]\d{9}$/.test(phone)) {
+                    $('#resetPhoneError').text('请输入正确的手机号').show();
+                    return;
+                }
+                $('#resetPhoneError').hide();
+
+                if (resetCountdown > 0) {
+                    return;
+                }
+
+                const $btn = $(this);
+                $btn.prop('disabled', true);
+
+                $.ajax({
+                    url: '/user/send_reset_pwd_code',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        'phone': phone
+                    }),
+                    success: function(res) {
+                        if (res.code === 0) {
+                            $('#resetCodeError').hide();
+                            startResetCountdown(60);
+                            showResetMessage('success', '验证码已发送');
+                        } else {
+                            showResetMessage('error', res.msg);
+                            $btn.prop('disabled', false);
+                        }
+                    },
+                    error: function() {
+                        showResetMessage('error', '网络错误，请稍后重试');
+                        $btn.prop('disabled', false);
+                    }
+                });
+            });
+
+            function startResetCountdown(seconds) {
+                resetCountdown = seconds;
+                const $btn = $('#sendResetCodeBtn');
+                $btn.text(`${resetCountdown}秒后重发`);
+                
+                resetTimer = setInterval(function() {
+                    resetCountdown--;
+                    if (resetCountdown <= 0) {
+                        clearInterval(resetTimer);
+                        $btn.text('获取验证码');
+                        $btn.prop('disabled', false);
+                    } else {
+                        $btn.text(`${resetCountdown}秒后重发`);
+                    }
+                }, 1000);
+            }
+
+            $('#resetPasswordBtn').click(function() {
+                const phone = $('#resetPhone').val();
+                const code = $('#resetCode').val();
+                const newPassword = $('#newPassword').val();
+                const confirmPassword = $('#confirmPassword').val();
+
+                $('#resetPhoneError').hide();
+                $('#resetCodeError').hide();
+                $('#newPasswordError').hide();
+                $('#confirmPasswordError').hide();
+
+                let hasError = false;
+
+                if (!phone || !/^1[3-9]\d{9}$/.test(phone)) {
+                    $('#resetPhoneError').text('请输入正确的手机号').show();
+                    hasError = true;
+                }
+
+                if (!code) {
+                    $('#resetCodeError').text('请输入验证码').show();
+                    hasError = true;
+                }
+
+                if (!newPassword || newPassword.length < 6 || newPassword.length > 16 || newPassword.includes(' ')) {
+                    $('#newPasswordError').show();
+                    hasError = true;
+                }
+
+                if (newPassword !== confirmPassword) {
+                    $('#confirmPasswordError').show();
+                    hasError = true;
+                }
+
+                if (hasError) {
+                    return;
+                }
+
+                const $btn = $(this);
+                $btn.prop('disabled', true).text('修改中...');
+
+                $.ajax({
+                    url: '/user/reset_password',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        'phone': phone,
+                        'code': code,
+                        'new_password': newPassword
+                    }),
+                    success: function(res) {
+                        if (res.code === 0) {
+                            showResetMessage('success', '密码修改成功！即将跳转到登录页...');
+                            setTimeout(function() {
+                                $('#forgotPasswordModal').modal('hide');
+                                location.reload();
+                            }, 2000);
+                        } else {
+                            $('#resetPhoneError').hide();
+                            $('#resetCodeError').hide();
+                            $('#newPasswordError').hide();
+                            $('#confirmPasswordError').hide();
+                            if (typeof res.msg === 'object') {
+                                for (var field in res.msg) {
+                                    var errText = res.msg[field];
+                                    if (field === 'phone') {
+                                        $('#resetPhoneError').text(errText).show();
+                                    } else if (field === 'code') {
+                                        $('#resetCodeError').text(errText).show();
+                                    } else if (field === 'new_password') {
+                                        $('#newPasswordError').text(errText).show();
+                                    } else {
+                                        showResetMessage('error', errText);
+                                    }
+                                }
+                            } else {
+                                showResetMessage('error', res.msg);
+                            }
+                            $btn.prop('disabled', false).text('确认修改');
+                        }
+                    },
+                    error: function() {
+                        showResetMessage('error', '网络错误，请稍后重试');
+                        $btn.prop('disabled', false).text('确认修改');
+                    }
+                });
+            });
+
+            function showResetMessage(type, message) {
+                if (type === 'success') {
+                    $('#resetErrorMsg').hide();
+                    $('#resetSuccessMsg').text(message).show();
+                } else {
+                    $('#resetSuccessMsg').hide();
+                    $('#resetErrorMsg').text(message).show();
+                }
+            }
+
+            function resetForm() {
+                $('#resetPhone').val('');
+                $('#resetCode').val('');
+                $('#newPassword').val('');
+                $('#confirmPassword').val('');
+                $('#resetPhoneError').hide();
+                $('#resetCodeError').hide();
+                $('#newPasswordError').hide();
+                $('#confirmPasswordError').hide();
+                $('#resetSuccessMsg').hide();
+                $('#resetErrorMsg').hide();
+                $('#sendResetCodeBtn').prop('disabled', false).text('获取验证码');
+                $('#resetPasswordBtn').prop('disabled', false).text('确认修改');
+                
+                if (resetTimer) {
+                    clearInterval(resetTimer);
+                    resetCountdown = 0;
+                }
+            }
+
+            $('#forgotPasswordModal').on('hidden.bs.modal', function() {
+                resetForm();
+            });
+
+            $('#newPassword').on('blur', function () {
+                var val = $(this).val();
+                $('#newPasswordError').hide();
+                if (!val) return;
+                if (val.length < 6 || val.length > 16) {
+                    $('#newPasswordError').text('密码长度需要6-16位').show();
+                } else if (val.includes(' ')) {
+                    $('#newPasswordError').text('密码不能包含空格').show();
+                }
+            });
+        })
+    </script>
+{% endblock %}

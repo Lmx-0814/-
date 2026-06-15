@@ -1,0 +1,708 @@
+{% load static %}
+{% load custom_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}{% endblock %}</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href={% static "bootstrap-4.6.2/dist/css/bootstrap.min.css" %}>
+<style>
+    .hidden {
+        display: none;
+    }
+    html, body {
+        height: 100%;
+    }
+    body {
+        background-color: #f5f7fa;
+        font-size: 14px;
+    }
+    
+    /* 手机号四格输入样式 */
+    .phone-digit {
+        width: 45px !important;
+        height: 38px;
+        font-size: 18px;
+        font-weight: bold;
+        text-align: center;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+    }
+    .phone-digit:focus {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.25);
+        outline: none;
+    }
+        /* 轮播图 */
+    .carousel-item {
+        height: 380px;
+        background-color: #333;
+    }
+    .carousel-item img {
+        object-fit: cover;
+        height: 100%;
+        width: 100%;
+    }
+    
+    /* 商品卡片 */
+    .card {
+        border: none;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        transition: transform 0.2s;
+    }
+    .card:hover {
+        transform: translateY(-3px);
+    }
+    .card-img-top {
+        height: 180px;
+        object-fit: cover;
+    }
+    .price {
+        font-size: 18px;
+        font-weight: bold;
+        color: #e53935;
+    }
+    .floor-title {
+        font-size: 20px;
+        font-weight: 600;
+        border-left: 4px solid #e53935;
+        padding-left: 10px;
+        margin-bottom: 20px;
+    }
+    
+    /* ========== 固定页脚 核心代码（已完美融合） ========== */
+    .wrapper {
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    .content {
+        flex: 1;
+    }
+    footer {
+        background: #212529;
+        color: #adb5bd;
+        padding: 30px 0;
+        margin-top: auto;
+    }
+</style>
+    
+
+
+</head>
+<body>
+<!-- 全局悬浮消息提示 -->
+<div id="globalToast" class="global-toast d-none">
+    <div class="toast-content" id="toastContent"></div>
+</div>
+
+<style>
+.global-toast {
+    position: fixed;
+    top: 60px; /* 导航栏高56px，留4px间距，可根据你的导航栏高度调整 */
+    left: 0;
+    right: 0;
+    z-index: 99999;
+    text-align: center; /* ✅ 核心：让内部的inline-block元素居中 */
+    pointer-events: none;
+}
+
+.toast-content {
+    display: inline-block;
+    padding: 12px 24px;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    font-weight: 500;
+    animation: toastSlideIn 0.3s ease forwards;
+    pointer-events: auto;
+    max-width: 90%; /* ✅ 防止消息太长超出屏幕 */
+    word-break: break-word; /* ✅ 长消息自动换行 */
+}
+
+/* 消息类型颜色 */
+.toast-content.success {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.toast-content.error {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.toast-content.info {
+    background: #d1ecf1;
+    color: #0c5460;
+    border: 1px solid #bee5eb;
+}
+
+.toast-content.warning {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+}
+
+/* 动画 */
+@keyframes toastSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes toastSlideOut {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+}
+</style>
+
+<script>
+// 全局消息提示函数
+function showGlobalToast(message, type = 'info', duration = 3000) {
+    const toast = document.getElementById('globalToast');
+    const content = document.getElementById('toastContent');
+    
+    // 设置消息内容和类型
+    content.innerText = message;
+    content.className = 'toast-content ' + type;
+    
+    // 显示
+    toast.classList.remove('d-none');
+    
+    // 自动消失
+    setTimeout(() => {
+        content.style.animation = 'toastSlideOut 0.3s ease forwards';
+        setTimeout(() => {
+            toast.classList.add('d-none');
+            content.style.animation = '';
+        }, 300);
+    }, duration);
+}
+
+// 页面加载时自动显示Django messages
+document.addEventListener('DOMContentLoaded', function() {
+    {% if messages %}
+        {% for message in messages %}
+            // 映射Django的message tags到我们的类型
+            let type = 'info';
+            {% if message.tags == 'success' %}
+                type = 'success';
+            {% elif message.tags == 'error' %}
+                type = 'error';
+            {% elif message.tags == 'warning' %}
+                type = 'warning';
+            {% endif %}
+            
+            showGlobalToast("{{ message|escapejs }}", type);
+        {% endfor %}
+    {% endif %}
+});
+</script>
+<div class="wrapper">
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm mb-4">
+      <div class="container">
+        <a class="navbar-brand text-danger font-weight-bold" href="/">电商商城</a>
+    
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+    
+        <div class="collapse navbar-collapse" id="navbarNav">
+    
+          <!-- 左侧菜单 -->
+          <ul class="navbar-nav mr-auto">
+            <li class="nav-item active"><a class="nav-link" href="/">首页</a></li>
+            <li class="nav-item"><a class="nav-link" href="#">全部商品</a></li>
+            <li class="nav-item"><a class="nav-link" href="#">特惠活动</a></li>
+          </ul>
+    
+          <!-- 右侧 -->
+          <ul class="navbar-nav align-items-center">
+    
+    {% if user.is_authenticated %}
+    
+      <!-- ✅ 买家：购物车 -->
+      {% if user.role == 1 %}
+        <li class="nav-item position-relative mr-3">
+          <a href="/cart/" class="nav-link position-relative">
+            <i class="fa fa-shopping-cart" style="font-size:22px;"></i>
+            <span id="cartBadge" class="badge badge-danger position-absolute"
+                  style="top:0; right:0; transform:translate(50%,-50%); font-size:10px;">
+              {% cart_selected user %}
+            </span>
+          </a>
+        </li>
+        {% endif %}
+    
+
+      <!-- 用户下拉 -->
+      <li class="nav-item dropdown">
+
+        <a class="nav-link dropdown-toggle d-flex align-items-center"
+           href="#" role="button" data-toggle="dropdown">
+    
+          {% if user.avatar %}
+            <img src="/media/{{ user.avatar }}" class="rounded-circle mr-2"
+                 style="width:36px;height:36px;object-fit:cover;">
+          {% else %}
+            <img src="https://via.placeholder.com/36" class="rounded-circle mr-2">
+          {% endif %}
+    
+          <span style="font-size:16px;font-weight:500;">
+            {{ user.nickname }}
+          </span>
+        </a>
+    
+        <div class="dropdown-menu dropdown-menu-right p-2" style="min-width:180px;">
+    
+          {% if user.role == 1 %}
+            <a class="dropdown-item py-2" href="/user/buyer">买家中心</a>
+          {% else %}
+            <a class="dropdown-item py-2" href="/user/seller">卖家中心</a>
+          {% endif %}
+    
+          <a class="dropdown-item py-2" href="#" data-toggle="modal" data-target="#changePasswordModal">
+            修改密码
+          </a>
+    
+          <a class="dropdown-item py-2" href="/admin-entry">
+            后台管理
+          </a>
+    
+          <div class="dropdown-divider"></div>
+    
+          <a class="dropdown-item text-danger py-2" href="/user/logout">退出登录</a>
+        </div>
+      </li>
+    
+    {% else %}
+    
+      <!-- 未登录 -->
+      <li class="nav-item"><a class="nav-link" href="/user/login">登录</a></li>
+      <li class="nav-item"><a class="nav-link" href="/user/register">注册</a></li>
+    
+    {% endif %}
+    
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- 内容区域 -->
+    <div class="content">
+        {% block body %}{% endblock %}
+    </div>
+
+    <!-- 页脚 → 永远固定底部 -->
+    <footer class="py-5 mt-5">
+  <div class="container text-center">
+    <p class="mb-1">电商商城 © 2026 版权所有</p>
+    <p>客服热线：400-123-4567 | 营业执照：xxxxxx</p>
+  </div>
+</footer>
+</div>
+
+<!-- 页脚 -->
+
+<!-- 修改密码弹窗 -->
+<!-- 修改密码弹窗 -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">修改密码</h5>
+        <button type="button" class="close" data-dismiss="modal">
+          <span>&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        {% csrf_token %}
+
+        <ul class="nav nav-tabs mb-3">
+          <li class="nav-item">
+            <a class="nav-link active" data-toggle="tab" href="#oldPwdTab">原密码修改</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" data-toggle="tab" href="#codePwdTab">验证码修改</a>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+
+          <!-- 原密码修改 -->
+          <div class="tab-pane fade show active" id="oldPwdTab">
+            <div class="form-group">
+              <label>原密码</label>
+              <input type="password" class="form-control" id="oldPwd" placeholder="请输入原密码">
+            </div>
+
+            <div class="form-group">
+              <label>新密码</label>
+              <input type="password" class="form-control" id="newPwd" placeholder="请输入新密码">
+              <small id="newPwdError" class="text-danger" style="display:none;"></small>
+            </div>
+
+            <div class="form-group">
+              <label>确认新密码</label>
+              <input type="password" class="form-control" id="confirmPwd" placeholder="请再次输入新密码">
+              <small id="pwdMatchError" class="text-danger" style="display:none;">两次输入的密码不一致</small>
+            </div>
+
+            <button type="button" class="btn btn-danger btn-block" onclick="changePwd()">确认修改</button>
+          </div>
+
+          <!-- 验证码修改 -->
+          <div class="tab-pane fade" id="codePwdTab">
+            <div class="form-group">
+                <label>手机号验证</label>
+                <span class="mr-1 font-weight-bold">{{ user.phone|phone_mask }}</span>
+                
+                <div class="d-flex align-items-center mt-2">
+                    <span class="mr-1 font-weight-bold">{{ user.phone|slice:":3" }}</span>
+                    <div class="phone-input-group d-flex">
+                        <input type="text" class="form-control text-center phone-digit" maxlength="1" data-index="0">
+                        <input type="text" class="form-control text-center phone-digit ml-1 mr-1" maxlength="1" data-index="1">
+                        <input type="text" class="form-control text-center phone-digit ml-1 mr-1" maxlength="1" data-index="2">
+                        <input type="text" class="form-control text-center phone-digit ml-1" maxlength="1" data-index="3">
+                    </div>
+                    <span class="ml-1 font-weight-bold">{{ user.phone|slice:"-4:" }}</span>
+                </div>
+                
+                <small id="phoneError" class="text-danger" style="display:none;">验证码错误</small>
+            </div>
+
+            <div class="form-group">
+              <label>验证码</label>
+              <div class="input-group">
+                <input type="text" class="form-control" id="code" placeholder="请输入 4 位验证码" maxlength="4">
+                <div class="input-group-append">
+                  <button class="btn btn-outline-primary" type="button" id="sendCodeBtn" onclick="sendCode()">获取验证码</button>
+                </div>
+              </div>
+              <small id="codeError" class="text-danger" style="display:none;"></small>
+            </div>
+
+            <div class="form-group">
+              <label>新密码</label>
+              <input type="password" class="form-control" id="newPwd2" placeholder="请输入新密码">
+              <small id="newPwd2Error" class="text-danger" style="display:none;"></small>
+            </div>
+
+            <div class="form-group">
+              <label>确认新密码</label>
+              <input type="password" class="form-control" id="confirmPwd2" placeholder="请再次输入新密码">
+              <small id="pwdMatchError2" class="text-danger" style="display:none;">两次输入的密码不一致</small>
+            </div>
+
+            <button type="button" class="btn btn-danger btn-block" onclick="resetPwd()">确认重置</button>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</div>
+</body>
+<script>
+function getCsrfToken() {
+    return $('[name=csrfmiddlewaretoken]').val();
+}
+
+function getErrorMsg(data) {
+    if (typeof data.msg === 'object') {
+        return Object.values(data.msg).join('；');
+    }
+    return data.msg || '操作失败';
+}
+
+function changePwd(){
+    const oldPwd = $('#oldPwd').val();
+    const newPwd = $('#newPwd').val();
+    const confirmPwd = $('#confirmPwd').val();
+
+    if (!oldPwd || !newPwd || !confirmPwd) {
+        $('#newPwdError').text('请填写完整信息').show();
+        return;
+    }
+
+    if (newPwd !== confirmPwd) {
+        $('#pwdMatchError').show();
+        return;
+    }
+
+    $('#pwdMatchError').hide();
+
+    if (newPwd.length < 6 || newPwd.length > 16) {
+        $('#newPwdError').text('密码长度需要6-16位').show();
+        return;
+    }
+    if (newPwd.includes(' ')) {
+        $('#newPwdError').text('密码不能包含空格').show();
+        return;
+    }
+
+    fetch('/user/change_password', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({
+            old_password: oldPwd,
+            new_password: newPwd
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.code === 0) {
+            $('#changePasswordModal').modal('hide');
+        } else {
+            $('#newPwdError').hide();
+            if (typeof data.msg === 'object') {
+                if (data.msg.new_password) $('#newPwdError').text(data.msg.new_password).show();
+                if (data.msg.old_password) $('#newPwdError').text(data.msg.old_password).show();
+            } else {
+                $('#newPwdError').text(getErrorMsg(data)).show();
+            }
+        }
+    });
+}
+
+let countdown = 0; // 倒计时
+
+// 四格手机号输入自动跳转逻辑
+$(document).ready(function() {
+    $('.phone-digit').on('input', function() {
+        const val = $(this).val();
+        const index = parseInt($(this).data('index'));
+        
+        // 只允许输入数字
+        if (!/^\d*$/.test(val)) {
+            $(this).val('');
+            return;
+        }
+        
+        // 自动跳转到下一个输入框
+        if (val.length === 1 && index < 3) {
+            $(`.phone-digit[data-index="${index + 1}"]`).focus();
+        }
+    });
+    
+    $('.phone-digit').on('keydown', function(e) {
+        const index = parseInt($(this).data('index'));
+        
+        // 按退格键且当前框为空，跳转到上一个框
+        if (e.key === 'Backspace' && $(this).val() === '' && index > 0) {
+            $(`.phone-digit[data-index="${index - 1}"]`).focus();
+        }
+    });
+    
+    // 弹窗打开时清空四格输入
+    $('#changePasswordModal').on('shown.bs.modal', function() {
+        $('.phone-digit').val('');
+        $('.phone-digit').first().focus();
+        $('#phoneError').hide();
+    });
+
+    // 密码实时校验（失去焦点时）
+    $('#newPwd').on('blur', function () {
+        var val = $(this).val();
+        $('#newPwdError').hide();
+        if (!val) return;
+        if (val.length < 6 || val.length > 16) {
+            $('#newPwdError').text('密码长度需要6-16位').show();
+        } else if (val.includes(' ')) {
+            $('#newPwdError').text('密码不能包含空格').show();
+        }
+    });
+    $('#newPwd2').on('blur', function () {
+        var val = $(this).val();
+        $('#newPwd2Error').hide();
+        if (!val) return;
+        if (val.length < 6 || val.length > 16) {
+            $('#newPwd2Error').text('密码长度需要6-16位').show();
+        } else if (val.includes(' ')) {
+            $('#newPwd2Error').text('密码不能包含空格').show();
+        }
+    });
+});
+
+function getPhoneMid() {
+    // 获取四格输入的中间 4 位手机号
+    let phoneMid = '';
+    $('.phone-digit').each(function() {
+        phoneMid += $(this).val();
+    });
+    return phoneMid;
+}
+
+function sendCode(){
+    const phoneMid = getPhoneMid();
+    const phoneError = $('#phoneError');
+    
+    // 验证四格输入是否完整
+    if (phoneMid.length !== 4 || !/^\d{4}$/.test(phoneMid)) {
+        phoneError.text('请填写完整的手机号').show();
+        return;
+    }
+    phoneError.hide();
+    
+    // 倒计时中
+    if (countdown > 0) {
+        return;
+    }
+    
+    // 禁用按钮，开始倒计时
+    $('#sendCodeBtn').prop('disabled', true).text('发送中...');
+    
+    fetch('/user/send_change_pwd_code', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({
+            phone_mid: phoneMid
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.code === 0) {
+            // 发送成功，开始 60 秒倒计时
+            countdown = 60;
+            $('#sendCodeBtn').text(countdown + 's 后重发');
+            const timer = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    $('#sendCodeBtn').text(countdown + 's 后重发');
+                } else {
+                    clearInterval(timer);
+                    $('#sendCodeBtn').prop('disabled', false).text('获取验证码');
+                }
+            }, 1000);
+            // 验证码已发送，倒计时中
+        } else {
+            // 发送失败
+            var errMsg = getErrorMsg(data);
+            if (errMsg.indexOf('手机号') !== -1) {
+                phoneError.text(errMsg).show();
+            } else {
+                phoneError.text(errMsg).show();
+            }
+            $('#sendCodeBtn').prop('disabled', false).text('获取验证码');
+        }
+    })
+    .catch(err => {
+        phoneError.text('发送失败，请重试').show();
+        $('#sendCodeBtn').prop('disabled', false).text('获取验证码');
+    });
+}
+
+function resetPwd(){
+    const phoneMid = getPhoneMid();
+    const code = $('#code').val();
+    const pwd = $('#newPwd2').val();
+    const confirmPwd = $('#confirmPwd2').val();
+    const phoneError = $('#phoneError');
+    const codeError = $('#codeError');
+    const pwdMatchError2 = $('#pwdMatchError2');
+
+    // 验证四格手机号输入
+    if (phoneMid.length !== 4 || !/^\d{4}$/.test(phoneMid)) {
+        phoneError.text('请填写正确的手机号').show();
+        return;
+    }
+    phoneError.hide();
+
+    // 验证验证码
+    if (!code || code.length !== 4) {
+        codeError.text('请输入 4 位验证码').show();
+        return;
+    }
+    codeError.hide();
+
+    // 验证密码
+    if (!pwd || !confirmPwd) {
+        $('#newPwd2Error').text('请填写完整密码信息').show();
+        return;
+    }
+
+    if (pwd !== confirmPwd) {
+        pwdMatchError2.show();
+        return;
+    }
+    pwdMatchError2.hide();
+
+    if (pwd.length < 6 || pwd.length > 16) {
+        $('#newPwd2Error').text('密码长度需要6-16位').show();
+        return;
+    }
+    if (pwd.includes(' ')) {
+        $('#newPwd2Error').text('密码不能包含空格').show();
+        return;
+    }
+
+    // 提交修改
+    fetch('/user/change_password', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({
+            phone_mid: phoneMid,
+            code: code,
+            new_password: pwd
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.code === 0) {
+            $('#changePasswordModal').modal('hide');
+        } else {
+            // 显示错误信息
+            phoneError.hide();
+            codeError.hide();
+            $('#newPwd2Error').hide();
+            if (typeof data.msg === 'object') {
+                if (data.msg.phone_mid) phoneError.text(data.msg.phone_mid).show();
+                if (data.msg.code) codeError.text(data.msg.code).show();
+                if (data.msg.new_password) $('#newPwd2Error').text(data.msg.new_password).show();
+            } else {
+                var errMsg = getErrorMsg(data);
+                if (errMsg.indexOf('手机号') !== -1) {
+                    phoneError.text(errMsg).show();
+                } else if (errMsg.indexOf('验证码') !== -1) {
+                    codeError.text(errMsg).show();
+                } else {
+                    $('#newPwd2Error').text(errMsg).show();
+                }
+            }
+        }
+    })
+    .catch(err => {
+        $('#newPwd2Error').text('网络异常，请重试').show();
+    });
+}
+</script>
+<script src={% static "bootstrap-4.6.2/dist/js/bootstrap.min.js" %}></script>
+</html>

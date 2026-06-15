@@ -1,0 +1,498 @@
+{% extends 'base.html' %}
+{% block title %}添加商品{% endblock %}
+
+{% block body %}
+<style>
+    body {
+        background: #f6f8fb;
+    }
+
+    .page-wrap {
+        padding: 40px 0;
+    }
+
+    .goods-card {
+        border: 0;
+        border-radius: 18px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+        overflow: hidden;
+    }
+
+    .goods-card .card-header {
+        background: linear-gradient(135deg, #f8f9fa, #eef3ff);
+        border-bottom: 1px solid #edf0f5;
+        font-weight: 700;
+        padding: 18px 22px;
+    }
+
+    .section-title {
+        font-weight: 700;
+        font-size: 15px;
+        color: #2c3e50;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #34495e;
+        margin-bottom: 8px;
+    }
+
+    .form-control,
+    .form-select {
+        border-radius: 12px;
+        border: 1px solid #dce3ec;
+        padding: 11px 14px;
+        transition: all .2s ease;
+        box-shadow: none !important;
+    }
+
+    /* 统一：下拉框和多选列表样式完全一致 */
+    .form-select {
+        height: auto;
+        min-height: 46px;
+        padding: 12px 14px;
+        cursor: pointer;
+    }
+
+    /* 商品分类多选列表 */
+    .form-select[multiple] {
+        min-height: 140px;
+        padding: 12px;
+    }
+    .form-select[multiple] option {
+        padding: 8px 12px;
+        border-radius: 8px;
+        margin: 4px 0;
+    }
+
+    /* 去掉点击时的黑色边框和阴影 */
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #dce3ec;
+        box-shadow: none !important;
+        outline: none;
+    }
+
+    textarea.form-control {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .spec-item {
+        border: 1px solid #e8edf4;
+        border-radius: 14px;
+        background: #fff;
+        padding: 16px;
+        margin-bottom: 14px;
+    }
+
+    .spec-item.child-spec {
+        background: #fbfcff;
+    }
+
+    .spec-name-box {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .spec-name-box .form-control {
+        flex: 1;
+    }
+
+    .btn-soft-primary {
+        background: #edf4ff;
+        color: #356ae6;
+        border: 1px solid #d9e7ff;
+        border-radius: 12px;
+        padding: 8px 14px;
+        font-weight: 600;
+    }
+
+    .btn-soft-primary:hover {
+        background: #dfeaff;
+        color: #2458d3;
+    }
+
+    .btn-soft-danger {
+        background: #fff1f1;
+        color: #dc3545;
+        border: 1px solid #ffd6d6;
+        border-radius: 12px;
+        padding: 8px 14px;
+        font-weight: 600;
+    }
+
+    .btn-soft-danger:hover {
+        background: #ffe1e1;
+        color: #c82333;
+    }
+
+    .tip-box {
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-size: 14px;
+    }
+
+    .cover-preview-wrap {
+        display: flex;
+        gap: 18px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .cover-preview {
+        width: 160px;
+        height: 160px;
+        border-radius: 16px;
+        border: 1px dashed #ccd7e6;
+        background: #f8fafc;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #9aa7b2;
+        position: relative;
+        cursor: pointer;
+    }
+
+    .cover-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .cover-preview .placeholder {
+        font-size: 13px;
+        text-align: center;
+        padding: 12px;
+        line-height: 1.5;
+    }
+
+    .submit-btn {
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-weight: 700;
+        font-size: 16px;
+        box-shadow: 0 10px 20px rgba(220, 53, 69, .15);
+    }
+
+    .muted-note {
+        color: #8a96a3;
+        font-size: 13px;
+    }
+
+    .name-hint {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: #666;
+    }
+</style>
+
+<div class="container page-wrap">
+    <div class="col-lg-9 mx-auto">
+
+        <div class="card goods-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div><i class="fa fa-plus-square mr-2"></i>添加商品</div>
+                <div class="muted-note">带 * 为必填项</div>
+            </div>
+
+            <div class="card-body p-4 p-md-5">
+                <form id="goodsForm" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <!-- 基础信息 -->
+                    <div class="mb-4">
+                        <div class="section-title mb-3">基础信息</div>
+
+                        <div class="mb-3">
+                            <label class="form-label">商品名称 <span class="text-danger">*</span></label>
+                            <input name="name" id="nameInput" class="form-control" placeholder="请输入商品名称" required>
+                            <div class="name-hint" id="nameHint">
+                                <i class="fa fa-info-circle mr-1"></i>
+                                主系列：写完整系列名（如：Apple AirPods Pro 2代）<br>
+                                子系列：选择主系列后自动填充前缀，只需填写差异部分
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">归属主系列</label>
+                            <select name="parent_goods_id" id="parentSelect" class="form-select">
+                                <option value="">新建主系列</option>
+                                {% for p in parent_goods_list %}
+                                <option value="{{ p.id }}" data-name="{{ p.full_name }}" title="{{ p.full_name }}">
+                                    {{ p.display_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-0">
+                            <label class="form-label">商品分类 <span class="text-danger">*</span></label>
+                            <select name="categories" multiple class="form-select" required size="5">
+                                {% for c in categories %}
+                                <option value="{{ c.id }}">{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="muted-note mt-2">按住 Ctrl（Windows）或 Command（Mac）可多选</div>
+                        </div>
+                    </div>
+
+                    <!-- 主商品/子商品提示 -->
+                    <div id="childTip" class="alert alert-info tip-box d-none mb-4">
+                        <i class="fa fa-check-circle mr-1"></i>
+                        当前为子商品模式：将继承主系列的规格名称、简介和详情，只需填写规格值和封面。
+                    </div>
+
+                    <!-- 主商品专属内容 -->
+                    <div id="mainBox" class="mb-4">
+                        <div class="section-title mb-3">商品描述</div>
+
+                        <div class="mb-3">
+                            <label class="form-label">商品简介 <span class="text-danger">*</span></label>
+                            <input name="desc" id="descInput" class="form-control" placeholder="请输入商品简介">
+                        </div>
+
+                        <div class="mb-0">
+                            <label class="form-label">商品详情 <span class="text-danger">*</span></label>
+                            <textarea name="content" id="contentInput" class="form-control" placeholder="请输入商品详情"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 封面上传 -->
+                    <div class="mb-4">
+                        <div class="section-title mb-3">商品封面</div>
+
+                        <div class="cover-preview-wrap">
+                            <div class="cover-preview" id="coverPreview" onclick="document.getElementById('coverInput').click()">
+                                <div class="placeholder">点击上传封面<br>将实时预览</div>
+                            </div>
+
+                            <div class="flex-grow-1">
+                                <label class="form-label">封面 <span class="text-danger">*</span></label>
+                                <input type="file" name="cover" id="coverInput" accept="image/*" required class="form-control" style="display:none;">
+                                <button type="button" class="btn btn-outline-primary mt-2" onclick="document.getElementById('coverInput').click()">
+                                    <i class="fa fa-upload mr-1"></i>选择图片
+                                </button>
+                                <div class="muted-note mt-2">建议上传清晰正方形图片，支持 jpg/png/webp</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 规格 -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="section-title">商品规格</div>
+                            <button type="button" id="addSpecBtn" class="btn btn-soft-primary">
+                                <i class="fa fa-plus mr-1"></i>添加规格
+                            </button>
+                        </div>
+
+                        <div id="specBox"></div>
+                    </div>
+
+                    <button type="submit" class="btn btn-danger w-100 submit-btn">
+                        <i class="fa fa-save mr-1"></i>提交商品
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const parentSpecs = {{ parent_specs|safe }};
+    const parentSelect = document.getElementById('parentSelect');
+    const specBox = document.getElementById('specBox');
+    const addBtn = document.getElementById('addSpecBtn');
+
+    const mainBox = document.getElementById('mainBox');
+    const childTip = document.getElementById('childTip');
+
+    const descInput = document.getElementById('descInput');
+    const contentInput = document.getElementById('contentInput');
+    const nameInput = document.getElementById('nameInput');
+    const nameHint = document.getElementById('nameHint');
+
+    const coverInput = document.getElementById('coverInput');
+    const coverPreview = document.getElementById('coverPreview');
+
+    function createMainSpecItem() {
+        const div = document.createElement('div');
+        div.className = 'spec-item';
+
+        div.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="fw-bold text-dark">规格名称</div>
+                <button type="button" class="btn btn-sm btn-soft-danger">
+                    <i class="fa fa-trash mr-1"></i>删除
+                </button>
+            </div>
+            <input type="text" class="form-control spec-name" placeholder="例如：颜色、尺码、材质">
+            <div class="muted-note mt-2">填写一个规格组名称，例如“颜色”</div>
+        `;
+
+        div.querySelector('button').onclick = () => div.remove();
+        specBox.appendChild(div);
+    }
+
+    function createChildSpecItem(name) {
+        const div = document.createElement('div');
+        div.className = 'spec-item child-spec';
+
+        div.innerHTML = `
+            <div class="fw-bold mb-2">${name}</div>
+            <input type="text" class="form-control spec-val" placeholder="请输入该规格的值，多个值用英文逗号分隔，如：红色,蓝色,黑色">
+            <div class="muted-note mt-2">当前规格：${name}</div>
+        `;
+
+        specBox.appendChild(div);
+    }
+
+    function updateCoverPreview(file) {
+        coverPreview.innerHTML = '';
+
+        if (!file) {
+            coverPreview.innerHTML = `<div class="placeholder">点击上传封面<br>将实时预览</div>`;
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            coverPreview.innerHTML = `<img src="${e.target.result}" alt="封面预览">`;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    coverInput.addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        updateCoverPreview(file);
+    });
+
+    function updateMode() {
+        specBox.innerHTML = '';
+
+        if (parentSelect.value) {
+            // 自动填充子系列名称前缀
+            const selectedOption = parentSelect.options[parentSelect.selectedIndex];
+            const parentName = selectedOption.getAttribute('data-name');
+            nameInput.value = `${parentName} - `;
+            nameInput.focus();
+            nameInput.setSelectionRange(nameInput.value.length, nameInput.value.length);
+
+            // 更新提示文字
+            nameHint.innerHTML = `<i class="fa fa-info-circle mr-1"></i>已自动填充主系列前缀，只需在后面填写差异部分（如：USB-C接口 标配）`;
+
+            // 子商品模式
+            mainBox.style.display = 'none';
+            childTip.classList.remove('d-none');
+            addBtn.style.display = 'none';
+
+            descInput.removeAttribute('required');
+            contentInput.removeAttribute('required');
+
+            const specs = parentSpecs[parentSelect.value] || [];
+            if (specs.length === 0) {
+                specBox.innerHTML = `<div class="alert alert-warning tip-box">
+                    <i class="fa fa-exclamation-triangle mr-1"></i>
+                    该主系列暂无规格名称，请先编辑主系列添加规格。
+                </div>`;
+                return;
+            }
+
+            specs.forEach(name => createChildSpecItem(name));
+        } else {
+            // 清空名称输入框
+            nameInput.value = '';
+
+            // 更新提示文字
+            nameHint.innerHTML = `<i class="fa fa-info-circle mr-1"></i>
+                主系列：写完整系列名（如：Apple AirPods Pro 2代）<br>
+                子系列：选择主系列后自动填充前缀，只需填写差异部分`;
+
+            // 主商品模式
+            mainBox.style.display = 'block';
+            childTip.classList.add('d-none');
+            addBtn.style.display = 'inline-block';
+
+            descInput.setAttribute('required', 'required');
+            contentInput.setAttribute('required', 'required');
+
+            createMainSpecItem();
+        }
+    }
+
+    parentSelect.addEventListener('change', updateMode);
+    addBtn.addEventListener('click', createMainSpecItem);
+
+    document.getElementById('goodsForm').addEventListener('submit', function (e) {
+        const isChild = parentSelect.value !== '';
+        const list = [];
+
+        if (isChild) {
+            const specs = parentSpecs[parentSelect.value] || [];
+            const inputs = document.querySelectorAll('.spec-val');
+
+            inputs.forEach((el, i) => {
+                const vals = el.value.split(',').map(v => v.trim()).filter(Boolean);
+
+                if (vals.length === 0) {
+                    e.preventDefault();
+                    alert(specs[i] + " 不能为空，请填写规格值");
+                    el.focus();
+                    return;
+                }
+
+                list.push({
+                    name: specs[i],
+                    values: vals
+                });
+            });
+
+            if (list.length === 0) {
+                e.preventDefault();
+                alert("请填写规格值");
+                return;
+            }
+
+        } else {
+            const inputs = document.querySelectorAll('.spec-name');
+
+            inputs.forEach(el => {
+                const name = el.value.trim();
+                if (name) {
+                    list.push({
+                        name: name,
+                        values: []
+                    });
+                }
+            });
+
+            if (list.length === 0) {
+                e.preventDefault();
+                alert("主系列必须填写至少一个规格名称");
+                return;
+            }
+        }
+
+        const oldHidden = document.querySelector('input[name="custom_specs"]');
+        if (oldHidden) oldHidden.remove();
+
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'custom_specs';
+        input.value = JSON.stringify(list);
+        this.appendChild(input);
+    });
+
+    // 初始化
+    updateMode();
+    updateCoverPreview(null);
+</script>
+
+{% endblock %}

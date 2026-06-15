@@ -1,0 +1,396 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+买家中心
+{% endblock %}
+
+{% block body %}
+
+<style>
+    .buyer-page {
+        padding-bottom: 40px;
+    }
+
+    .user-card {
+        border-radius: 16px;
+        background: linear-gradient(135deg, #e53935, #ff7043);
+        color: #fff;
+        box-shadow: 0 8px 20px rgba(229, 57, 53, 0.25);
+    }
+
+    .user-avatar-lg {
+        width: 86px;
+        height: 86px;
+        object-fit: cover;
+        border: 3px solid rgba(255,255,255,0.8);
+    }
+
+    .section-card {
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        margin-bottom: 24px;
+    }
+
+    .section-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 18px;
+    }
+
+    .stat-box {
+        text-align: center;
+        padding: 18px 10px;
+        border-radius: 12px;
+        background: #f8f9fa;
+        transition: all .2s;
+    }
+
+    .stat-box:hover {
+        background: #fff3f3;
+        transform: translateY(-2px);
+    }
+
+    .stat-num {
+        font-size: 24px;
+        font-weight: bold;
+        color: #e53935;
+    }
+
+    .stat-label {
+        color: #666;
+        margin-top: 4px;
+    }
+
+    .quick-item {
+        display: block;
+        text-align: center;
+        padding: 18px 8px;
+        border-radius: 12px;
+        color: #333;
+        text-decoration: none;
+        background: #f8f9fa;
+        transition: .2s;
+    }
+
+    .quick-item:hover {
+        color: #e53935;
+        text-decoration: none;
+        background: #fff3f3;
+        transform: translateY(-2px);
+    }
+
+    .quick-icon {
+        font-size: 26px;
+        margin-bottom: 8px;
+    }
+
+    .order-status {
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .status-pay {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .status-receive {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+
+    .status-done {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .security-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .security-item:last-child {
+        border-bottom: none;
+    }
+</style>
+
+<div class="container buyer-page">
+
+    <!-- 用户信息卡 -->
+    <div class="card user-card mb-4">
+        <div class="card-body d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center">
+                    <img src="/media/{{ user.avatar }}" class="rounded-circle user-avatar-lg mr-4">
+
+
+                <div>
+                    <h4 class="mb-2">{{ user.nickname }}</h4>
+                    <div>买家账号</div>
+                    <div class="mt-2">
+                        <span class="badge badge-light text-danger">普通会员</span>
+                        <span class="badge badge-light text-danger">实名认证待完善</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-right d-none d-md-block">
+                <div class="mb-2">账户安全等级</div>
+                <div class="progress" style="width:180px;height:8px;">
+                    <div class="progress-bar bg-warning" style="width:65%;"></div>
+                </div>
+                <small>建议完善邮箱、手机号和支付密码</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 订单状态统计 -->
+    <div class="card section-card">
+        <div class="card-body">
+            <div class="section-title">我的订单</div>
+
+            <div class="row">
+                <div class="col-6 col-md-2 mb-3">
+                    <a href="/orders/list" class="quick-item">
+                        <div class="stat-num">{{ order_count }}</div>
+                        <div class="stat-label">全部订单</div>
+                    </a>
+                </div>
+
+                <div class="col-6 col-md-2 mb-3">
+                    <a href="/orders/list?status=1" class="quick-item">
+                        <div class="stat-num">{{ wait_pay_count }}</div>
+                        <div class="stat-label">待付款</div>
+                    </a>
+                </div>
+
+                <div class="col-6 col-md-2 mb-3">
+                    <a href="/orders/list?status=2" class="quick-item">
+                        <div class="stat-num">{{ wait_send_count }}</div>
+                        <div class="stat-label">待发货</div>
+                    </a>
+                </div>
+
+                <div class="col-6 col-md-2 mb-3">
+                    <a href="/orders/list?status=3" class="quick-item">
+                        <div class="stat-num">{{ wait_receive_count }}</div>
+                        <div class="stat-label">待收货</div>
+                    </a>
+                </div>
+
+                <div class="col-6 col-md-2 mb-3">
+                    <a href="/orders/list?status=4" class="quick-item">
+                        <div class="stat-num">{{ completed_count }}</div>
+                        <div class="stat-label">已完成</div>
+                    </a>
+                </div>
+
+                <div class="col-6 col-md-2 mb-3">
+                    <a href="/orders/list?status=comment" class="quick-item">
+                        <div class="stat-num">{{ wait_comment_count }}</div>
+                        <div class="stat-label">待评价</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+
+        <!-- 左侧内容 -->
+        <div class="col-lg-8">
+
+            <!-- 最近订单 -->
+            <div class="card section-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="section-title mb-0">最近订单</div>
+                        <a href="/orders/list" class="text-danger">查看全部</a>
+                    </div>
+
+                    <div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead>
+            <tr>
+                <th>订单编号</th>
+                <th>商品</th>
+                <th>金额</th>
+                <th>状态</th>
+                <th>下单时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in recent_orders %}
+            <tr>
+    <td>{{ order.order_sn }}</td>
+    <td>
+        {% with total=order.items.count %}
+            {% if total == 0 %}
+                无商品
+            {% elif total == 1 %}
+                {{ order.items.first.goods_name }}
+            {% else %}
+                {{ order.items.first.goods_name }}... 等{{ total }}个商品
+            {% endif %}
+        {% endwith %}
+    </td>
+    <td class="text-danger fw-bold">¥{{ order.total_amount }}</td>
+    <td>
+        {% if order.status == 1 %}
+            <span class="badge bg-warning text-dark">待付款</span>
+        {% elif order.status == 2 %}
+            <span class="badge bg-primary">待发货</span>
+        {% elif order.status == 3 %}
+            <span class="badge bg-success">待收货</span>
+        {% elif order.status == 4 %}
+            <span class="badge bg-secondary">已完成</span>
+        {% elif order.status == 5 %}
+            <span class="badge bg-danger">已取消</span>
+        {% else %}
+            <span class="badge bg-light">未知</span>
+        {% endif %}
+    </td>
+    <td>{{ order.create_time|date:"Y-m-d H:i" }}</td>
+    <td>
+        <a href="/orders/detail/{{ order.id }}/" 
+           class="btn btn-sm btn-outline-danger"
+           style="white-space: nowrap; padding: 3px 10px;">
+            详情
+        </a>
+    </td>
+</tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="text-center py-3 text-muted">暂无订单</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+                </div>
+            </div>
+
+            <!-- 快捷服务 -->
+            <div class="card section-card">
+                <div class="card-body">
+                    <div class="section-title">快捷服务</div>
+
+                    <div class="row">
+                        <div class="col-6 col-md-3 mb-3">
+                            <a href="/cart/" class="quick-item">
+                                <div class="quick-icon">🛒</div>
+                                <div>购物车</div>
+                                <small class="text-muted">{{ cart_count }} 件商品</small>
+                            </a>
+                        </div>
+
+                        <div class="col-6 col-md-3 mb-3">
+                            <a href="/user/mycollect" class="quick-item">
+                                <div class="quick-icon">⭐</div>
+                                <div>我的收藏</div>
+                                <small class="text-muted">{{ favorite_count }} 件收藏</small>
+                            </a>
+                        </div>
+
+                        <div class="col-6 col-md-3 mb-3">
+                            <a href="#" class="quick-item">
+                                <div class="quick-icon">🎫</div>
+                                <div>优惠券</div>
+                                <small class="text-muted">{{ coupon_count }} 张可用</small>
+                            </a>
+                        </div>
+
+                        <div class="col-6 col-md-3 mb-3">
+                            <a href="/user/address" class="quick-item">
+                                <div class="quick-icon">📍</div>
+                                <div>收货地址</div>
+                                <small class="text-muted">{{ address_count }} 个地址</small>
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 右侧内容 -->
+        <div class="col-lg-4">
+
+            <!-- 账户安全 -->
+            <div class="card section-card">
+                <div class="card-body">
+                    <div class="section-title">账户安全</div>
+
+                    <div class="security-item">
+                        <div>
+                            <strong>登录密码</strong>
+                            <div class="text-muted small">建议定期修改密码</div>
+                        </div>
+                        <a href="#" class="btn btn-sm btn-outline-danger" data-toggle="modal" data-target="#changePasswordModal">
+                            修改
+                        </a>
+                    </div>
+
+                    <div class="security-item">
+                        <div>
+                            <strong>绑定邮箱</strong>
+                            <div class="text-muted small">
+                                {% if user.email %}
+                                    {{ user.email }}
+                                {% else %}
+                                    暂未绑定
+                                {% endif %}
+                            </div>
+                        </div>
+                        <a href="#" class="btn btn-sm btn-outline-secondary">绑定</a>
+                    </div>
+
+                    <div class="security-item">
+                        <div>
+                            <strong>实名认证</strong>
+                            <div class="text-muted small">提升账户安全等级</div>
+                        </div>
+                        <a href="#" class="btn btn-sm btn-outline-secondary">认证</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 售后服务 -->
+            <div class="card section-card">
+                <div class="card-body">
+                    <div class="section-title">售后服务</div>
+
+                    <a href="#" class="quick-item mb-3">
+                        <div class="quick-icon">↩️</div>
+                        <div>退款 / 退货</div>
+                        <small class="text-muted">查看售后进度</small>
+                    </a>
+
+                    <a href="#" class="quick-item mb-3">
+                        <div class="quick-icon">💬</div>
+                        <div>联系客服</div>
+                        <small class="text-muted">订单问题在线咨询</small>
+                    </a>
+
+                    <a href="#" class="quick-item">
+                        <div class="quick-icon">📄</div>
+                        <div>发票管理</div>
+                        <small class="text-muted">申请或查看发票</small>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
